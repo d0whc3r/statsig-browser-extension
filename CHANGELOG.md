@@ -1,3 +1,16 @@
+# [1.9.0](https://github.com/d0whc3r/statsig-browser-extension/compare/v1.8.0...v1.9.0) (2026-11-30)
+
+### Bug Fixes
+
+- **settings:** give the theme select an accessible name ([7169f7b](https://github.com/d0whc3r/statsig-browser-extension/commit/7169f7b53f689ebfb071dc016a2d7546f8455fb3))
+
+### Features
+
+- **overrides:** write ID overrides one at a time and support layers ([60fcd53](https://github.com/d0whc3r/statsig-browser-extension/commit/60fcd5340e9fad20a4787f91682e734f4368784b))
+- **security:** restrict the API relay and redact Console Keys from errors ([2aa66dd](https://github.com/d0whc3r/statsig-browser-extension/commit/2aa66ddbc3740d145e2a1dbbdefbc8ce6ffcf7c1))
+- **settings:** pick the key type per project and gate writes on it ([815ebfa](https://github.com/d0whc3r/statsig-browser-extension/commit/815ebfa880abb43227477ee97a5e3ece7fba3cbb))
+- **user-details:** read the Stable ID from localStorage and allow a manual entry ([69e9fce](https://github.com/d0whc3r/statsig-browser-extension/commit/69e9fce180f3aef4476685b43111ad7552b3d25d))
+
 # [1.8.0](https://github.com/d0whc3r/statsig-browser-extension/compare/v1.7.3...v1.8.0) (2026-11-30)
 
 ### Bug Fixes
