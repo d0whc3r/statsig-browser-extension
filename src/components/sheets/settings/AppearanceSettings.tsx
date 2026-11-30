@@ -29,7 +29,7 @@ export function AppearanceSettings() {
           <p className="text-xs text-muted-foreground">Select your preferred theme.</p>
         </div>
         <Select value={theme === 'system' ? undefined : theme} onValueChange={handleThemeChange}>
-          <SelectTrigger className="w-[120px]">
+          <SelectTrigger aria-label="Theme" className="w-[120px]">
             <SelectValue placeholder="Select theme" />
           </SelectTrigger>
           <SelectContent>

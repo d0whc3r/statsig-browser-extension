@@ -68,7 +68,7 @@ test.describe('settings sheet', () => {
     await openAuthenticated(page, extensionId)
     await openSettingsSheet(page)
 
-    const themeSelect = page.getByRole('combobox').first()
+    const themeSelect = page.getByRole('combobox', { name: 'Theme' })
     await themeSelect.click()
 
     const darkOption = page.getByRole('option', { name: /^Dark$/iu })
@@ -85,7 +85,7 @@ test.describe('settings sheet', () => {
     await openAuthenticated(page, extensionId)
     await openSettingsSheet(page)
 
-    const themeSelect = page.getByRole('combobox').first()
+    const themeSelect = page.getByRole('combobox', { name: 'Theme' })
     await themeSelect.click()
     await page.getByRole('option', { name: /^Dark$/iu }).click()
 
@@ -97,7 +97,7 @@ test.describe('settings sheet', () => {
     await expect(page.locator('html')).toHaveClass(/dark/u)
 
     await openSettingsSheet(page)
-    await expect(page.getByRole('combobox').first()).toHaveText(/dark/iu)
+    await expect(page.getByRole('combobox', { name: 'Theme' })).toHaveText(/dark/iu)
   })
 
   test('closes sheet via Escape without persisting an edit', async ({ context, extensionId }) => {
