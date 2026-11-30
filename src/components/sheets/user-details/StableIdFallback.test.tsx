@@ -49,16 +49,19 @@ describe('stableIdFallback', () => {
     const submit = screen.getByRole('button', { name: 'Use this ID' })
 
     await user.click(submit)
+
     expect(screen.getByText('Enter a Stable ID.')).toBeInTheDocument()
     expect(input).toHaveAttribute('aria-invalid', 'true')
 
     await user.type(input, 'a b')
     await user.click(submit)
+
     expect(screen.getByText('A Stable ID cannot contain spaces.')).toBeInTheDocument()
 
     await user.clear(input)
     await user.type(input, '  typed-id ')
     await user.click(submit)
+
     expect(current.saveManualStableId).toHaveBeenCalledWith('typed-id')
   })
 
@@ -71,6 +74,7 @@ describe('stableIdFallback', () => {
     expect(screen.getByText(/entered manually/u)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Clear' }))
+
     expect(current.clearManualStableId).toHaveBeenCalled()
   })
 })

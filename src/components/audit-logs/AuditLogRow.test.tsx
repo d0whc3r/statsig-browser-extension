@@ -24,6 +24,7 @@ const buildAuditLog = (overrides: Partial<AuditLog> = {}): AuditLog =>
 describe('auditLogRow', () => {
   it('renders the gate name, action label, change description and updatedBy', () => {
     render(<AuditLogRow auditLog={buildAuditLog()} onViewDetails={vi.fn()} />)
+
     expect(screen.getByText('my_feature_gate')).toBeInTheDocument()
     expect(screen.getByText('Update')).toBeInTheDocument()
     expect(screen.getByText('Renamed a config')).toBeInTheDocument()
@@ -38,17 +39,20 @@ describe('auditLogRow', () => {
         onViewDetails={vi.fn()}
       />,
     )
+
     expect(screen.queryByText('updater@')).toBeNull()
   })
 
   it('renders each tag as a badge', () => {
     render(<AuditLogRow auditLog={buildAuditLog()} onViewDetails={vi.fn()} />)
+
     expect(screen.getByText('prod')).toBeInTheDocument()
     expect(screen.getByText('experiment')).toBeInTheDocument()
   })
 
   it('omits the change description when none is provided', () => {
     render(<AuditLogRow auditLog={buildAuditLog({ changeLog: undefined })} onViewDetails={vi.fn()} />)
+
     expect(screen.queryByText('Renamed a config')).toBeNull()
   })
 
@@ -57,6 +61,7 @@ describe('auditLogRow', () => {
     render(<AuditLogRow auditLog={buildAuditLog()} onViewDetails={onViewDetails} />)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /my_feature_gate/iu }))
+
     expect(onViewDetails).toHaveBeenCalledWith('log_1')
   })
 
@@ -67,6 +72,7 @@ describe('auditLogRow', () => {
     const row = screen.getByRole('button', { name: /my_feature_gate/iu })
     row.focus()
     await user.keyboard('{Enter}')
+
     expect(onViewDetails).toHaveBeenCalledWith('log_1')
   })
 
@@ -77,6 +83,7 @@ describe('auditLogRow', () => {
     const row = screen.getByRole('button', { name: /my_feature_gate/iu })
     row.focus()
     await user.keyboard(' ')
+
     expect(onViewDetails).toHaveBeenCalledWith('log_1')
   })
 
@@ -87,6 +94,7 @@ describe('auditLogRow', () => {
     const row = screen.getByRole('button', { name: /my_feature_gate/iu })
     row.focus()
     await user.keyboard('a')
+
     expect(onViewDetails).not.toHaveBeenCalled()
   })
 })

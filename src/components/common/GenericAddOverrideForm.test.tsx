@@ -38,6 +38,7 @@ describe('genericAddOverrideForm', () => {
     const { onAddOverride, user } = renderForm()
 
     expect(screen.getByRole('button', { name: /add pass override/iu })).toBeDisabled()
+
     await user.type(screen.getByLabelText(/id value/iu), 'user_99')
     await user.click(screen.getByRole('button', { name: /add pass override/iu }))
 
@@ -64,6 +65,7 @@ describe('genericAddOverrideForm', () => {
     })
 
     await user.click(screen.getByRole('button', { name: /cancel/iu }))
+
     expect(onCancel).toHaveBeenCalled()
   })
 })

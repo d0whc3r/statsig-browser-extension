@@ -125,6 +125,7 @@ describe('pageProjectGate component', () => {
     await waitFor(() => {
       expect(addProjectMock).toHaveBeenCalledWith('console-a', true, 'write-key')
     })
+
     expect(screen.queryByText('That project is already configured')).not.toBeInTheDocument()
   })
 

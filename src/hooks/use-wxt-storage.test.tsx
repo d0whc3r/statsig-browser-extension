@@ -69,6 +69,7 @@ describe('useWxtStorage', () => {
     act(() => {
       emit('b')
     })
+
     expect(result.current[0]).toBe('b')
   })
 
@@ -217,6 +218,7 @@ describe('useWxtStorage', () => {
     })
 
     unmount()
+
     expect(listeners).toHaveLength(0)
   })
 })

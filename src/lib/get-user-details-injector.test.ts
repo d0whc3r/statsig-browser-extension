@@ -34,6 +34,7 @@ describe('getUserDetailsFromPage', () => {
     }
 
     const result = getUserDetailsFromPage()
+
     expect(result).toStrictEqual({
       context: undefined,
       stableId: { source: 'sdk', value: 'stable_42' },
@@ -72,6 +73,7 @@ describe('getUserDetailsFromPage', () => {
     }
 
     const result = getUserDetailsFromPage()
+
     expect(result?.user).toStrictEqual({ stableID: 'ctx_stable', userID: 'u_4' })
     expect(result?.context).toStrictEqual({ stableID: 'ctx_stable' })
   })
@@ -89,6 +91,7 @@ describe('getUserDetailsFromPage', () => {
     }
 
     const result = getUserDetailsFromPage()
+
     expect(result?.user).toStrictEqual({ stableID: 'first_instance_stable', userID: 'u_5' })
   })
 
@@ -189,7 +192,9 @@ describe('getUserDetailsFromPage', () => {
 
     // Silence the catch — function swallows errors.
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
     expect(getUserDetailsFromPage()).toBeNull()
+
     spy.mockRestore()
   })
 })
@@ -430,9 +435,11 @@ describe('getUserDetailsFromPage Stable ID', () => {
 
   it('leaves the tier out when the SDK reports none or a malformed one', () => {
     win.statsig = { _user: { userID: 'u_1' }, getContext: () => ({ options: { environment: { tier: 7 } } }) }
+
     expect(getUserDetailsFromPage()).not.toHaveProperty('environmentTier')
 
     win.statsig = { _user: { userID: 'u_1' }, getContext: () => ({ options: {} }) }
+
     expect(getUserDetailsFromPage()).not.toHaveProperty('environmentTier')
   })
 })

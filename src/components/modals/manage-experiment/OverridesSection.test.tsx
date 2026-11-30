@@ -71,6 +71,7 @@ describe('experiment overridesSection write access', () => {
     expect(screen.getByRole('button', { name: /Add Manual/iu })).toBeEnabled()
     expect(screen.getByRole('combobox', { name: 'Select group for detected user' })).toBeEnabled()
     expect(deleteButtons()).toHaveLength(2)
+
     for (const button of deleteButtons()) {
       expect(button).toBeEnabled()
     }
@@ -87,6 +88,7 @@ describe('experiment overridesSection write access', () => {
     expect(screen.getByRole('combobox', { name: 'Select group for detected user' })).toBeDisabled()
     expect(screen.getByRole('button', { name: /Override/u })).toBeDisabled()
     expect(deleteButtons()).toHaveLength(2)
+
     for (const button of deleteButtons()) {
       expect(button).toBeDisabled()
     }

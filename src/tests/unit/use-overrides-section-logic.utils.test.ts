@@ -51,6 +51,7 @@ describe('getDeletedOverrides logic', () => {
 
   it('should remove a gate/segment override', () => {
     const result = getDeletedOverrides(mockUserIDOverrides, mockOverrides, mockOverrides[0])
+
     expect(result.overrides).toHaveLength(0)
     expect(result.userIDOverrides).toHaveLength(1)
   })

@@ -71,6 +71,7 @@ describe('rules utility', () => {
         targetValue: 42,
         type: 'user_id',
       })
+
       expect(numberResult).toBe('User ID > 42')
 
       const boolResult = formatConditionDetails({
@@ -78,6 +79,7 @@ describe('rules utility', () => {
         targetValue: true,
         type: 'custom',
       })
+
       expect(boolResult).toBe('Custom is true')
     })
 

@@ -170,7 +170,9 @@ describe('projectsSettings component', () => {
     const { user } = renderWithProviders(<ProjectsSettings />)
 
     const select = screen.getByRole('combobox', { name: 'Key type for Project 1' })
+
     expect(select).toHaveTextContent('Read only')
+
     await user.click(select)
     await user.click(screen.getByRole('option', { name: 'Read & write' }))
 
@@ -199,6 +201,7 @@ describe('projectsSettings component', () => {
     await waitFor(() => {
       expect(screen.getByText('Invalid key')).toBeInTheDocument()
     })
+
     expect(addProjectMock).not.toHaveBeenCalled()
   })
 
@@ -233,6 +236,7 @@ describe('projectsSettings component', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Statsig Console API Key')).toBeDisabled()
     })
+
     expect(screen.getByRole('button', { name: /Add/iu })).toBeDisabled()
   })
 
@@ -251,10 +255,12 @@ describe('projectsSettings component', () => {
 
     await user.clear(input)
     await user.tab()
+
     expect(updateProjectMock).not.toHaveBeenCalled()
 
     await user.type(input, 'Qdrant Cloud')
     await user.tab()
+
     expect(updateProjectMock).toHaveBeenCalledWith('p1', { label: 'Qdrant Cloud' })
   })
 
@@ -275,9 +281,11 @@ describe('projectsSettings component', () => {
     const { user } = renderWithProviders(<ProjectsSettings />)
 
     await user.click(screen.getByRole('button', { name: /Refresh detection data/iu }))
+
     expect(refreshProjectMock).toHaveBeenCalledWith('p1', 'console-aaaaaaaaaaaaaaaaaaaa')
 
     await user.click(screen.getByRole('button', { name: /Remove Project 1/iu }))
+
     expect(removeProjectMock).toHaveBeenCalledWith('p1')
   })
 })

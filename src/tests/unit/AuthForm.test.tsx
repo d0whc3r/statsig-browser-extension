@@ -67,7 +67,9 @@ describe('authForm component', () => {
     await waitFor(() => {
       expect(addProjectMock).toHaveBeenCalledWith('console-valid-key', false, 'write-key')
     })
+
     expect(defaultProps.onSuccess).not.toHaveBeenCalled()
+
     saving.resolve('project-1')
     await waitFor(() => {
       expect(defaultProps.onSuccess).toHaveBeenCalled()
@@ -105,6 +107,7 @@ describe('authForm component', () => {
     )
 
     expect(screen.getByRole('combobox', { name: 'Key type' })).toHaveTextContent('Read & write')
+
     await user.click(screen.getByRole('combobox', { name: 'Key type' }))
     await user.click(screen.getByRole('option', { name: 'Read only' }))
     await user.type(screen.getByPlaceholderText('console-...'), 'console-valid-key')
@@ -143,6 +146,7 @@ describe('authForm component', () => {
     await waitFor(() => {
       expect(screen.getByText('Please enter an API key')).toBeInTheDocument()
     })
+
     expect(initialLogin).not.toHaveBeenCalled()
   })
 
@@ -162,6 +166,7 @@ describe('authForm component', () => {
     await waitFor(() => {
       expect(screen.getByText('API key should start with "console-"')).toBeInTheDocument()
     })
+
     expect(initialLogin).not.toHaveBeenCalled()
   })
 

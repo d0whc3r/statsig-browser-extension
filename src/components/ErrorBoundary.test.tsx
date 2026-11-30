@@ -23,6 +23,7 @@ describe('errorBoundary', () => {
         <p>healthy</p>
       </ErrorBoundary>,
     )
+
     expect(screen.getByText('healthy')).toBeInTheDocument()
   })
 
@@ -32,6 +33,7 @@ describe('errorBoundary', () => {
         <Boom message="upstream failed" />
       </ErrorBoundary>,
     )
+
     expect(screen.getByText('Something went wrong')).toBeInTheDocument()
     expect(screen.getByText('upstream failed')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /reload extension/iu })).toBeInTheDocument()
@@ -65,6 +67,7 @@ describe('errorBoundary', () => {
 
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /reload extension/iu }))
+
     expect(reload).toHaveBeenCalledTimes(1)
   })
 })

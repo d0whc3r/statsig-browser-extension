@@ -38,6 +38,7 @@ describe('useDetectedStatsigKeys', () => {
     await vi.waitFor(() => {
       expect(getUserDetailsMock).toHaveBeenCalledWith(7)
     })
+
     expect(setDetectedKeysMock).toHaveBeenCalledWith(keys)
   })
 
@@ -63,6 +64,7 @@ describe('useDetectedStatsigKeys', () => {
     await vi.waitFor(() => {
       expect(getActiveTabMock).toHaveBeenCalled()
     })
+
     expect(getUserDetailsMock).not.toHaveBeenCalled()
     expect(setDetectedKeysMock).not.toHaveBeenCalled()
   })

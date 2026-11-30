@@ -27,6 +27,7 @@ describe('appearanceSettings', () => {
 
   it('renders the theme selector with the active value', () => {
     render(<AppearanceSettings />)
+
     expect(screen.getByText(/select your preferred theme/iu)).toBeInTheDocument()
     expect(screen.getByRole('combobox')).toHaveTextContent(/light/iu)
   })
@@ -61,6 +62,7 @@ describe('appearanceSettings', () => {
       theme: 'system',
     })
     render(<AppearanceSettings />)
+
     expect(screen.getByText(/select theme/iu)).toBeInTheDocument()
   })
 })

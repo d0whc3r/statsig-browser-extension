@@ -29,6 +29,7 @@ describe('dynamicConfigsTable', () => {
 
   it('renders mocked dynamic configs in the table', () => {
     renderWithProviders(<DynamicConfigsTable />)
+
     expect(screen.getByText('homepage_banner_config')).toBeInTheDocument()
     expect(screen.getAllByText('Enabled').length).toBeGreaterThan(0)
   })

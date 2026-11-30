@@ -21,6 +21,7 @@ describe('useContextStore', () => {
     useContextStore.getState().setDetectedUser(mockUser)
 
     const state = useContextStore.getState()
+
     expect(state.detectedUser).toStrictEqual(mockUser)
     expect(state.detectionError).toBeNull()
   })
@@ -42,16 +43,19 @@ describe('useContextStore', () => {
     useContextStore.getState().setDetectionError('Failed to detect Statsig')
 
     const state = useContextStore.getState()
+
     expect(state.detectionError).toBe('Failed to detect Statsig')
   })
 
   it('should clear detection error when setting user', () => {
     // Set an error first
     useContextStore.getState().setDetectionError('Some error')
+
     expect(useContextStore.getState().detectionError).toBe('Some error')
 
     // Then set user - should clear error
     useContextStore.getState().setDetectedUser({ userID: 'user_123' })
+
     expect(useContextStore.getState().detectionError).toBeNull()
   })
 
@@ -66,6 +70,7 @@ describe('useContextStore', () => {
     useContextStore.getState().reset()
 
     const state = useContextStore.getState()
+
     expect(state.detectedUser).toBeUndefined()
     expect(state.detectedContext).toBeUndefined()
     expect(state.currentLocalStorageValue).toBeUndefined()
@@ -120,6 +125,7 @@ describe('useContextStore', () => {
     useContextStore.getState().reset()
 
     const state = useContextStore.getState()
+
     expect(state.detectedKeys).toBeUndefined()
     expect(state.projectMatch).toBeUndefined()
     expect(state.manualProjectId).toBeUndefined()
@@ -127,16 +133,19 @@ describe('useContextStore', () => {
 
   it('should allow setting null for detected user', () => {
     useContextStore.getState().setDetectedUser(null)
+
     expect(useContextStore.getState().detectedUser).toBeNull()
   })
 
   it('should allow setting null for detected context', () => {
     useContextStore.getState().setDetectedContext(null)
+
     expect(useContextStore.getState().detectedContext).toBeNull()
   })
 
   it('should allow setting null for detection error', () => {
     useContextStore.getState().setDetectionError(null)
+
     expect(useContextStore.getState().detectionError).toBeNull()
   })
 })

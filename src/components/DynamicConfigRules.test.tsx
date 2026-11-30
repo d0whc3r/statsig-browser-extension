@@ -26,18 +26,21 @@ describe('dynamicConfigRules', () => {
   it('shows a spinner while rules are loading', () => {
     useDynamicConfigRules.mockReturnValue({ data: undefined, error: null, isLoading: true })
     const { container } = render(<DynamicConfigRules configId="config-1" />)
+
     expect(container.querySelector('.animate-spin')).toBeTruthy()
   })
 
   it('shows an error state when the query fails', () => {
     useDynamicConfigRules.mockReturnValue({ data: undefined, error: new Error('boom'), isLoading: false })
     render(<DynamicConfigRules configId="config-1" />)
+
     expect(screen.getByText('Failed to load rules')).toBeInTheDocument()
   })
 
   it('shows an empty state when there are no rules', () => {
     useDynamicConfigRules.mockReturnValue({ data: [], error: null, isLoading: false })
     render(<DynamicConfigRules configId="config-1" />)
+
     expect(screen.getByText('No rules configured')).toBeInTheDocument()
   })
 

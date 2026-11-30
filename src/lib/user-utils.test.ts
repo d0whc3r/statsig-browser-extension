@@ -11,11 +11,13 @@ describe('getDetectedUserId utility', () => {
 
   it('returns userID by default', () => {
     const user = { userID: 'user-123' }
+
     expect(getDetectedUserId(user)).toBe('user-123')
   })
 
   it('returns id if userID is missing and type is userID', () => {
     const user = { id: 'id-123' }
+
     expect(getDetectedUserId(user)).toBe('id-123')
   })
 
@@ -26,6 +28,7 @@ describe('getDetectedUserId utility', () => {
       },
       employeeID: 'top-level-emp',
     }
+
     expect(getDetectedUserId(user as unknown as StatsigUser, 'employeeID')).toBe('emp-456')
   })
 
@@ -33,6 +36,7 @@ describe('getDetectedUserId utility', () => {
     const user = {
       stableID: 'stable-789',
     }
+
     expect(getDetectedUserId(user as unknown as StatsigUser, 'stableID')).toBe('stable-789')
   })
 
@@ -42,6 +46,7 @@ describe('getDetectedUserId utility', () => {
         teamID: 'team-001',
       },
     }
+
     expect(getDetectedUserId(user as unknown as StatsigUser, 'teamID')).toBe('team-001')
   })
 
@@ -54,6 +59,7 @@ describe('getDetectedUserId utility', () => {
         orgID: 'org-id-1',
       },
     }
+
     expect(getDetectedUserId(user as unknown as StatsigUser, 'orgID')).toBe('org-id-1')
   })
 
@@ -64,21 +70,25 @@ describe('getDetectedUserId utility', () => {
       },
       userID: 'user-123',
     }
+
     expect(getDetectedUserId(user as unknown as StatsigUser, 'missingID')).toBeNull()
   })
 
   it('handles empty string userID', () => {
     const user = { userID: '' }
+
     expect(getDetectedUserId(user)).toBe('')
   })
 
   it('handles null userID', () => {
     const user = { userID: null }
+
     expect(getDetectedUserId(user as unknown as StatsigUser)).toBeNull()
   })
 
   it('prioritizes userID over id when both exist', () => {
     const user = { id: 'id-123', userID: 'user-456' }
+
     expect(getDetectedUserId(user)).toBe('user-456')
   })
 })

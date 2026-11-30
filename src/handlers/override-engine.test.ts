@@ -103,6 +103,7 @@ describe('override engine', () => {
           url: '/experiments/exp_1/overrides/userID/me?groupID=Control&unitType=stableID&environment=staging',
         },
       ])
+
       expectOnlyMyId()
     })
 
@@ -166,6 +167,7 @@ describe('override engine', () => {
           url: '/layers/layer_1/overrides/userID/me?groupName=Control&experimentName=exp_1&idType=stableID&environment=staging',
         },
       ])
+
       expectOnlyMyId()
     })
 
@@ -266,6 +268,7 @@ describe('override engine', () => {
       await new Promise((resolve) => {
         setTimeout(resolve, 10)
       })
+
       expect(sendMessageMock).toHaveBeenCalledTimes(1)
 
       firstReply.resolve(reply(500, {}))

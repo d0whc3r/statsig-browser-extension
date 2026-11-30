@@ -33,12 +33,15 @@ describe('entityDetails', () => {
 
   it('renders nothing for empty tags and badges for present tags', () => {
     const { rerender } = render(<EntityDetailsTags />)
+
     expect(screen.queryByText('checkout')).toBeNull()
 
     rerender(<EntityDetailsTags tags={EMPTY_TAGS} />)
+
     expect(screen.queryByText('checkout')).toBeNull()
 
     rerender(<EntityDetailsTags tags={SAMPLE_TAGS} />)
+
     expect(screen.getByText('checkout')).toBeInTheDocument()
     expect(screen.getByText('frontend')).toBeInTheDocument()
   })

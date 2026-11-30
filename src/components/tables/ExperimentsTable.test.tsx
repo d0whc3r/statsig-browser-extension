@@ -41,12 +41,15 @@ describe('experimentsTable', () => {
     renderWithProviders(<ExperimentsTable />)
 
     expect(screen.getByText('Failed to load experiments')).toBeInTheDocument()
+
     await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }))
+
     expect(refetch).toHaveBeenCalledTimes(1)
   })
 
   it('renders mocked experiments', () => {
     renderWithProviders(<ExperimentsTable />)
+
     expect(screen.getByText('homepage_hero_reorder')).toBeInTheDocument()
   })
 })

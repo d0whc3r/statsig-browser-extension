@@ -40,6 +40,7 @@ describe('useSettingsForm', () => {
 
   it('initializes the form with values from storage', () => {
     const { result } = renderHook(() => useSettingsForm())
+
     expect(result.current.form.getValues()).toStrictEqual({ localStorageKey: 'statsig_user' })
     expect(result.current.isSettingsSheetOpen).toBeTruthy()
   })
@@ -50,6 +51,7 @@ describe('useSettingsForm', () => {
       setLocalStorageKey: setLocalStorageKeyMock,
     })
     const { result } = renderHook(() => useSettingsForm())
+
     expect(result.current.form.getValues()).toStrictEqual({ localStorageKey: 'statsig_user' })
   })
 
@@ -68,6 +70,7 @@ describe('useSettingsForm', () => {
     await waitFor(() => {
       expect(setLocalStorageKeyMock).toHaveBeenCalledWith('custom_key')
     })
+
     expect(setSettingsSheetOpenMock).toHaveBeenCalledWith(false)
   })
 
@@ -93,11 +96,13 @@ describe('useSettingsForm', () => {
     act(() => {
       result.current.handleClose(true)
     })
+
     expect(setSettingsSheetOpenMock).not.toHaveBeenCalled()
 
     act(() => {
       result.current.handleClose(false)
     })
+
     expect(setSettingsSheetOpenMock).toHaveBeenCalledWith(false)
   })
 })

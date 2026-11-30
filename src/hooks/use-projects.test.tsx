@@ -152,6 +152,7 @@ describe('useBackfillProjectFingerprints', () => {
     await waitFor(() => {
       expect(updateProjectMock).toHaveBeenCalledWith('p-backfill', { clientKeys: ['client-a'], gateHashes: [] })
     })
+
     expect(fetchProjectFingerprintMock).toHaveBeenCalledWith('console-backfill')
   })
 
@@ -250,6 +251,7 @@ describe('adding a project while the backfill runs', () => {
     await waitFor(() => {
       expect(updateProjectMock).toHaveBeenCalledWith('p-new', { clientKeys: ['client-new'], gateHashes: [] })
     })
+
     expect(fetchProjectFingerprintMock.mock.calls).toStrictEqual([['console-new']])
   })
 })

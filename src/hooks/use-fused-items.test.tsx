@@ -18,6 +18,7 @@ describe('useFusedItems', () => {
         keys: ['name'],
       }),
     )
+
     expect(result.current).toStrictEqual(items)
   })
 
@@ -29,6 +30,7 @@ describe('useFusedItems', () => {
         keys: ['name'],
       }),
     )
+
     expect(result.current.map((item) => item.id)).toContain(1)
   })
 
@@ -41,6 +43,7 @@ describe('useFusedItems', () => {
         options: { keys: ['tag'], threshold: 0 },
       }),
     )
+
     expect(result.current.map((item) => item.id)).toContain(1)
   })
 
@@ -52,6 +55,7 @@ describe('useFusedItems', () => {
         keys: ['name'],
       }),
     )
+
     expect(result.current).toStrictEqual([])
   })
 })

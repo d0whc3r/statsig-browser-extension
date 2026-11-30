@@ -50,6 +50,7 @@ describe('useTableState', () => {
     unmount()
 
     const { result: remounted } = renderHook(() => useTableState('featureGates'))
+
     expect(remounted.current.filterValue).toBe('checkout')
     expect(remounted.current.facetFilters).toStrictEqual({ tags: ['checkout'] })
   })
@@ -73,11 +74,13 @@ describe('useTableState', () => {
     act(() => {
       result.current.handleToggleFacet('tags', 'checkout')
     })
+
     expect(result.current.facetFilters).toStrictEqual({ isEnabled: ['Enabled'] })
 
     act(() => {
       result.current.handleClearFacets()
     })
+
     expect(result.current.facetFilters).toStrictEqual({})
   })
 
@@ -87,6 +90,7 @@ describe('useTableState', () => {
     act(() => {
       result.current.setPage(5)
     })
+
     expect(result.current.page).toBe(5)
 
     act(() => {

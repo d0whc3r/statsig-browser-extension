@@ -43,6 +43,7 @@ describe('useLogout', () => {
     expect(queryClientMock.clear).toHaveBeenCalledTimes(1)
 
     const ui = useUIStore.getState()
+
     expect(ui.isSettingsSheetOpen).toBeFalsy()
     expect(ui.currentItemId).toBeUndefined()
     expect(ui.isAuthModalOpen).toBeTruthy() // Opened after reset

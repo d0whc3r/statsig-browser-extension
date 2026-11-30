@@ -17,9 +17,11 @@ const renderSection = (healthChecks?: HealthCheck[]) =>
 describe('healthCheckSection', () => {
   it('renders nothing when there are no health checks', () => {
     const { container } = renderSection()
+
     expect(container).toBeEmptyDOMElement()
 
     const { container: emptyContainer } = renderSection([])
+
     expect(emptyContainer).toBeEmptyDOMElement()
   })
 
@@ -28,6 +30,7 @@ describe('healthCheckSection', () => {
       { description: 'a', name: 'check_a', status: 'PASSED' },
       { description: 'b', name: 'check_b', status: 'PASSED' },
     ])
+
     expect(screen.getByText('100%')).toBeInTheDocument()
     expect(screen.getByText('check_a')).toBeInTheDocument()
     expect(screen.getByText('check_b')).toBeInTheDocument()
@@ -40,11 +43,13 @@ describe('healthCheckSection', () => {
       { description: 'c', name: 'check_c', status: 'PASSED' },
       { description: 'd', name: 'check_d', status: 'WAITING' },
     ])
+
     expect(screen.getByText('50%')).toBeInTheDocument()
   })
 
   it('renders 0% when no checks pass', () => {
     renderSection([{ description: 'a', name: 'only_check', status: 'WAITING' }])
+
     expect(screen.getByText('0%')).toBeInTheDocument()
   })
 })

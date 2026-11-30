@@ -45,18 +45,21 @@ describe('useSortedTable', () => {
     act(() => {
       idHeader()?.onSort?.({})
     })
+
     expect(result.current.items.map((item) => item.id)).toStrictEqual(['alpha', 'bravo', 'charlie'])
     expect(idHeader()?.sortDirection).toBe('asc')
 
     act(() => {
       idHeader()?.onSort?.({})
     })
+
     expect(result.current.items.map((item) => item.id)).toStrictEqual(['charlie', 'bravo', 'alpha'])
     expect(idHeader()?.sortDirection).toBe('desc')
 
     act(() => {
       idHeader()?.onSort?.({})
     })
+
     expect(result.current.items.map((item) => item.id)).toStrictEqual(['bravo', 'alpha', 'charlie'])
     expect(idHeader()?.sortDirection).toBeFalsy()
   })

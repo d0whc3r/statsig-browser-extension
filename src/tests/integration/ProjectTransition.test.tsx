@@ -179,6 +179,7 @@ describe('correct project isolation during activation', () => {
       expect(probe.page?.status).toBe('pending')
       expect(useUIStore.getState().currentItemId).toBeUndefined()
       expect(useUIStore.getState().isManageGateOverridesModalOpen).toBeFalsy()
+
       await act(async () => {
         barrier.resolve()
         await switching
@@ -193,6 +194,7 @@ describe('correct project isolation during activation', () => {
         })
       })
       const overrideRequest = fetchMock.mock.calls.find(([url]) => url.endsWith('/gates/shared_gate/overrides'))
+
       expect(overrideRequest?.[1].headers).toMatchObject({ 'STATSIG-API-KEY': 'console-b' })
     } finally {
       await act(async () => {
@@ -213,8 +215,10 @@ describe('correct project isolation during activation', () => {
     await act(async () => {
       await useSettingsStore.getState().removeProject('b')
     })
+
     expect(probe.page?.activeLabel).toBe('a')
     expect(probe.page?.status).toBe('matched')
+
     await waitFor(() => {
       expect(probe.gates?.data?.pages[0].data[0].id).toBe('console-a')
     })
@@ -233,6 +237,7 @@ describe('correct project isolation during activation', () => {
       projectMatch: { projectId: 'b', reason: 'client-key' },
     })
     const { result } = renderHook(() => usePageProject())
+
     expect(result.current.status).not.toBe('matched')
   })
 
@@ -244,10 +249,13 @@ describe('correct project isolation during activation', () => {
       overrides: { environmentOverrides: [], failingUserIDs: [], passingUserIDs: ['user-a'] },
     })
     await useSettingsStore.getState().setActiveProject('b')
+
     expect(useSettingsStore.getState().apiKey).toBe('console-b')
+
     delivery.resolve()
     await updating
     const overrideRequest = fetchMock.mock.calls.find(([url]) => url.endsWith('/gates/shared_gate/overrides'))
+
     expect(overrideRequest?.[1].headers).toMatchObject({ 'STATSIG-API-KEY': 'console-a' })
   })
 })

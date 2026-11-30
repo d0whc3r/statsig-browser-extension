@@ -38,6 +38,7 @@ describe('audit-log-utils', () => {
 
   it('parses date using "date time" format first', () => {
     const value = getDateFromAuditLog('2024-10-01', '12:34:56')
+
     expect(value.getFullYear()).toBe(2024)
     expect(value.getMonth()).toBe(9)
     expect(value.getDate()).toBe(1)
@@ -52,6 +53,7 @@ describe('audit-log-utils', () => {
 
   it('falls back to current date when value is invalid', () => {
     const value = getDateFromAuditLog('invalid-date', 'invalid-time')
+
     expect(value.toISOString()).toBe('2025-01-01T10:00:00.000Z')
   })
 })

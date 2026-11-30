@@ -47,6 +47,7 @@ describe('useDetectedUser', () => {
     await vi.waitFor(() => {
       expect(detected().detectedUser).toStrictEqual({ userID: 'u1' })
     })
+
     expect(detected()).toStrictEqual({
       detectedContext: { stableID: 's1' },
       detectedUser: { userID: 'u1' },

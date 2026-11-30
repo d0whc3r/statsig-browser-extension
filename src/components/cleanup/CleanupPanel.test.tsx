@@ -129,6 +129,7 @@ describe('cleanupPanel', () => {
     })
 
     const { user } = renderWithProviders(<CleanupPanel />)
+
     expect(screen.getByText('gate_a name')).toBeInTheDocument()
 
     // A later audit pass drops the only frozen gate; the click re-renders against the new result.
@@ -146,6 +147,7 @@ describe('cleanupPanel', () => {
     await user.click(screen.getByRole('button', { name: /gate_1/iu }))
 
     const state = useUIStore.getState()
+
     expect(state.currentItemId).toBe('gate_1')
     expect(state.currentItemType).toBe('feature_gate')
     expect(state.isItemSheetOpen).toBeTruthy()
@@ -155,6 +157,7 @@ describe('cleanupPanel', () => {
     mockAudit()
 
     const { user } = renderWithProviders(<CleanupPanel />)
+
     expect(useGateAuditMock).toHaveBeenLastCalledWith(7)
 
     await user.click(screen.getByRole('combobox', { name: /days without changes/iu }))

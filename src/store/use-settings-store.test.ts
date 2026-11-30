@@ -93,6 +93,7 @@ describe('useSettingsStore', () => {
     await useSettingsStore.getState().initialize()
 
     const state = useSettingsStore.getState()
+
     expect(state.projects).toHaveLength(2)
     expect(state.activeProjectId).toBe('p2')
     expect(state.apiKey).toBe('console-b')
@@ -114,6 +115,7 @@ describe('useSettingsStore', () => {
     await useSettingsStore.getState().initialize()
 
     const state = useSettingsStore.getState()
+
     expect(state.projects).toHaveLength(1)
     expect(state.projects[0].apiKey).toBe('console-legacy')
     expect(state.projects[0].label).toBe('Project 1')
@@ -128,6 +130,7 @@ describe('useSettingsStore', () => {
     await useSettingsStore.getState().initialize()
 
     const state = useSettingsStore.getState()
+
     expect(state.projects).toStrictEqual([])
     expect(state.apiKey).toBe('')
     expect(state.isApiKeyLoading).toBeFalsy()
@@ -187,9 +190,11 @@ describe('useSettingsStore', () => {
     await waitFor(() => {
       expect(useSettingsStore.getState().projects[0].label).toBe('Renamed')
     })
+
     expect(useSettingsStore.getState().apiKey).toBe('console-a')
     expect(useUIStore.getState().currentItemId).toBe('selected')
     expect(queryClient.getQueryData(['feature-gates'])).toBe('cached')
+
     queryClient.clear()
   })
 
@@ -204,7 +209,9 @@ describe('useSettingsStore', () => {
       expect(useSettingsStore.getState().isApiKeyLoading).toBeTruthy()
       expect(useSettingsStore.getState().activeProjectId).toBe('p2')
     })
+
     expect(useSettingsStore.getState().apiKey).toBe('')
+
     vi.mocked(apiKeyStorage.getValue).mockResolvedValue('console-b')
     vi.mocked(apiKeyStorage.watch).mock.calls[0][0]('console-b', 'console-a')
 
@@ -212,6 +219,7 @@ describe('useSettingsStore', () => {
       expect(useSettingsStore.getState().apiKey).toBe('console-b')
       expect(useSettingsStore.getState().isApiKeyLoading).toBeFalsy()
     })
+
     expect(vi.mocked(apiKeyStorage.setValue)).toHaveBeenCalledTimes(writesBefore)
   })
 
@@ -219,6 +227,7 @@ describe('useSettingsStore', () => {
     const projectId = await useSettingsStore.getState().addProject('console-new')
 
     const state = useSettingsStore.getState()
+
     expect(state.projects).toHaveLength(1)
     expect(state.projects[0].label).toBe('Project 1')
     expect(state.activeProjectId).toBe(projectId)
@@ -259,6 +268,7 @@ describe('useSettingsStore', () => {
 
       const [typeOrder] = vi.mocked(apiKeyTypeStorage.setValue).mock.invocationCallOrder
       const [keyOrder] = vi.mocked(apiKeyStorage.setValue).mock.invocationCallOrder
+
       expect(typeOrder).toBeLessThan(keyOrder)
     })
 
@@ -282,9 +292,11 @@ describe('useSettingsStore', () => {
       })
 
       await useSettingsStore.getState().setActiveProject('p2')
+
       expect(apiKeyTypeStorage.setValue).toHaveBeenLastCalledWith('write-key')
 
       await useSettingsStore.getState().setActiveProject('p1')
+
       expect(apiKeyTypeStorage.setValue).toHaveBeenLastCalledWith('read-key')
     })
 
@@ -302,6 +314,7 @@ describe('useSettingsStore', () => {
       await useSettingsStore.getState().addProject('console-a', 'read-key')
 
       const state = useSettingsStore.getState()
+
       expect(state.projects).toHaveLength(1)
       expect(state.projects[0].apiKeyType).toBe('read-key')
       expect(state.activeProjectId).toBe('p1')
@@ -338,6 +351,7 @@ describe('useSettingsStore', () => {
     await useSettingsStore.getState().setActiveProject('p2', 'https://app.example.com')
 
     const [first, second] = useSettingsStore.getState().projects
+
     expect(first.origins).toStrictEqual(['https://other.example.com'])
     expect(second.origins).toStrictEqual(['https://app.example.com'])
     expect(useSettingsStore.getState().apiKey).toBe('console-b')
@@ -360,6 +374,7 @@ describe('useSettingsStore', () => {
     await useSettingsStore.getState().removeProject('p1')
 
     const state = useSettingsStore.getState()
+
     expect(state.projects).toHaveLength(1)
     expect(state.activeProjectId).toBe('p2')
     expect(state.apiKey).toBe('console-b')
@@ -412,8 +427,10 @@ describe('useSettingsStore', () => {
 
     expect(useSettingsStore.getState().apiKey).toBe('')
     expect(useSettingsStore.getState().isApiKeyLoading).toBeTruthy()
+
     mirror.resolve()
     await switching
+
     expect(useSettingsStore.getState().apiKey).toBe('console-b')
     expect(useSettingsStore.getState().isApiKeyLoading).toBeFalsy()
   })
@@ -431,8 +448,11 @@ describe('useSettingsStore', () => {
     const second = useSettingsStore.getState().setActiveProject('p1')
     firstWrite.resolve()
     await first
+
     expect(useSettingsStore.getState().apiKey).toBe('')
+
     await second
+
     expect(useSettingsStore.getState().apiKey).toBe('console-a')
     expect(vi.mocked(apiKeyStorage.setValue).mock.calls.at(-1)?.[0]).toBe('console-a')
   })
@@ -464,6 +484,7 @@ describe('useSettingsStore', () => {
     await expect(useSettingsStore.getState().setActiveProject('p2')).rejects.toThrow('Storage failure')
 
     const state = useSettingsStore.getState()
+
     expect(state.activeProjectId).toBe('p1')
     expect(state.apiKey).toBe('console-a')
     expect(state.isApiKeyLoading).toBeFalsy()
@@ -480,7 +501,9 @@ describe('useSettingsStore', () => {
     const retried = useSettingsStore.getState().setActiveProject('p2')
 
     await expect(failed).rejects.toThrow('Storage failure')
+
     await retried
+
     expect(useSettingsStore.getState().apiKey).toBe('console-b')
     expect(useSettingsStore.getState().isApiKeyLoading).toBeFalsy()
   })
@@ -555,6 +578,7 @@ describe('useSettingsStore', () => {
     await waitFor(() => {
       expect(errorSpy).toHaveBeenCalledWith('Failed to read external project settings:', expect.any(Error))
     })
+
     expect(useSettingsStore.getState().apiKey).toBe('')
     expect(useSettingsStore.getState().isApiKeyLoading).toBeTruthy()
   })
@@ -609,7 +633,9 @@ describe('useSettingsStore', () => {
       const renaming = useSettingsStore.getState().updateProject('p1', { label: 'Renamed' })
 
       expect(useSettingsStore.getState().apiKey).toBe('console-a')
+
       await renaming
+
       expect(isCacheCleared()).toBeFalsy()
     })
 
@@ -675,6 +701,7 @@ describe('useSettingsStore', () => {
       vi.mocked(projectsStorage.watch).mock.calls[0][0]([project({ apiKey: 'console-z' })], [project()])
 
       expect(useSettingsStore.getState().apiKey).toBe('')
+
       read.resolve([project({ apiKey: 'console-z' })])
       await waitFor(() => {
         expect(useSettingsStore.getState().apiKey).toBe('console-z')
@@ -701,7 +728,9 @@ describe('useSettingsStore', () => {
       notify()
 
       expect(useSettingsStore.getState().apiKey).toBe('console-a')
+
       await settle()
+
       expect(useSettingsStore.getState().apiKey).toBe('console-a')
     })
 
@@ -712,6 +741,7 @@ describe('useSettingsStore', () => {
       vi.mocked(apiKeyStorage.watch).mock.calls[0][0]('console-z', 'console-a')
 
       expect(useSettingsStore.getState().apiKey).toBe('')
+
       await settle()
     })
 
@@ -727,6 +757,7 @@ describe('useSettingsStore', () => {
       await waitFor(() => {
         expect(useSettingsStore.getState()).toMatchObject({ activeProjectId: 'p2', apiKey: 'console-b' })
       })
+
       expect(useSettingsStore.getState().isApiKeyLoading).toBeFalsy()
       expect(isCacheCleared()).toBeTruthy()
     })
@@ -743,6 +774,7 @@ describe('useSettingsStore', () => {
       await waitFor(() => {
         expect(useSettingsStore.getState().activeProjectId).toBe('p2')
       })
+
       expect(isCacheCleared()).toBeTruthy()
     })
 
@@ -759,6 +791,7 @@ describe('useSettingsStore', () => {
       await waitFor(() => {
         expect(useSettingsStore.getState().apiKey).toBe('console-z')
       })
+
       expect(isCacheCleared()).toBeTruthy()
     })
 
@@ -773,6 +806,7 @@ describe('useSettingsStore', () => {
       await waitFor(() => {
         expect(useSettingsStore.getState().projects[0].label).toBe('Renamed')
       })
+
       expect(useSettingsStore.getState()).toMatchObject({ apiKey: '', isApiKeyLoading: true })
     })
 
@@ -788,6 +822,7 @@ describe('useSettingsStore', () => {
       await waitFor(() => {
         expect(useSettingsStore.getState().activeProjectId).toBe('missing')
       })
+
       expect(useSettingsStore.getState()).toMatchObject({ apiKey: '', isApiKeyLoading: true })
       expect(errorSpy).not.toHaveBeenCalled()
     })
@@ -802,6 +837,7 @@ describe('useSettingsStore', () => {
       await waitFor(() => {
         expect(useSettingsStore.getState().projects).toStrictEqual([])
       })
+
       expect(useSettingsStore.getState()).toMatchObject({ activeProjectId: '', apiKey: '', isApiKeyLoading: false })
     })
 
@@ -811,9 +847,11 @@ describe('useSettingsStore', () => {
       mockStorage([], '', '')
 
       const [[onProjectsChange]] = vi.mocked(projectsStorage.watch).mock.calls
+
       expect(() => {
         onProjectsChange([], [project()])
       }).not.toThrow()
+
       await settle()
     })
   })
@@ -871,6 +909,7 @@ describe('useSettingsStore', () => {
     await useSettingsStore.getState().clearProjects()
 
     const state = useSettingsStore.getState()
+
     expect(state.projects).toStrictEqual([])
     expect(state.activeProjectId).toBe('')
     expect(state.apiKey).toBe('')

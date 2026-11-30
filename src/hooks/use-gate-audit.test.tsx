@@ -174,6 +174,7 @@ describe('useGateCleanupIssues', () => {
 
     // `bareGate` is also frozen, orphan and without metadata; none of those justify removing it.
     const keys = result.current.map((issue) => issue.key)
+
     expect(keys).not.toContain('frozen')
     expect(keys).not.toContain('orphan')
     expect(keys).not.toContain('no_metadata')

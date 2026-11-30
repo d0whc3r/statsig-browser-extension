@@ -65,9 +65,11 @@ describe('useUIStore', () => {
 
   it('should set auth modal open state', () => {
     useUIStore.getState().setAuthModalOpen(true)
+
     expect(useUIStore.getState().isAuthModalOpen).toBeTruthy()
 
     useUIStore.getState().setAuthModalOpen(false)
+
     expect(useUIStore.getState().isAuthModalOpen).toBeFalsy()
   })
 
@@ -76,47 +78,56 @@ describe('useUIStore', () => {
     useUIStore.getState().setCurrentItemType('feature_gate')
 
     const state = useUIStore.getState()
+
     expect(state.currentItemId).toBe('gate_123')
     expect(state.currentItemType).toBe('feature_gate')
   })
 
   it('should set item sheet open state', () => {
     useUIStore.getState().setItemSheetOpen(true)
+
     expect(useUIStore.getState().isItemSheetOpen).toBeTruthy()
   })
 
   it('should set manage experiment modal open state', () => {
     useUIStore.getState().setManageExperimentModalOpen(true)
+
     expect(useUIStore.getState().isManageExperimentModalOpen).toBeTruthy()
   })
 
   it('should set gate overrides modal open state', () => {
     useUIStore.getState().setGateOverridesModalOpen(true)
+
     expect(useUIStore.getState().isManageGateOverridesModalOpen).toBeTruthy()
   })
 
   it('should set settings sheet open state', () => {
     useUIStore.getState().setSettingsSheetOpen(true)
+
     expect(useUIStore.getState().isSettingsSheetOpen).toBeTruthy()
   })
 
   it('should set user details sheet open state', () => {
     useUIStore.getState().setUserDetailsSheetOpen(true)
+
     expect(useUIStore.getState().isUserDetailsSheetOpen).toBeTruthy()
   })
 
   it('should set audit log sheet open state', () => {
     useUIStore.getState().setAuditLogSheetOpen(true)
+
     expect(useUIStore.getState().isAuditLogSheetOpen).toBeTruthy()
   })
 
   it('should set audit log detail sheet open state', () => {
     useUIStore.getState().setAuditLogDetailSheetOpen(true)
+
     expect(useUIStore.getState().isAuditLogDetailSheetOpen).toBeTruthy()
   })
 
   it('should set current audit log ID', () => {
     useUIStore.getState().setCurrentAuditLogId('audit_123')
+
     expect(useUIStore.getState().currentAuditLogId).toBe('audit_123')
   })
 
@@ -132,6 +143,7 @@ describe('useUIStore', () => {
     useUIStore.getState().reset()
 
     const state = useUIStore.getState()
+
     expect(state).toMatchObject({
       currentAuditLogId: undefined,
       currentItemId: undefined,
@@ -145,15 +157,19 @@ describe('useUIStore', () => {
 
   it('should allow setting different item types', () => {
     useUIStore.getState().setCurrentItemType('feature_gate')
+
     expect(useUIStore.getState().currentItemType).toBe('feature_gate')
 
     useUIStore.getState().setCurrentItemType('dynamic_config')
+
     expect(useUIStore.getState().currentItemType).toBe('dynamic_config')
 
     useUIStore.getState().setCurrentItemType('experiment')
+
     expect(useUIStore.getState().currentItemType).toBe('experiment')
 
     useUIStore.getState().setCurrentItemType(undefined)
+
     expect(useUIStore.getState().currentItemType).toBeUndefined()
   })
 })

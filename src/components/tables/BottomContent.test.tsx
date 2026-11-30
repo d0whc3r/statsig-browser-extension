@@ -20,17 +20,20 @@ function Harness({ initialPage = 1, total }: { initialPage?: number; total: numb
 describe('bottomContent', () => {
   it('renders nothing when there is only one page', () => {
     const { container } = render(<BottomContent page={1} setPage={noop} total={1} />)
+
     expect(container).toBeEmptyDOMElement()
   })
 
   it('disables the previous button on the first page', () => {
     render(<BottomContent page={1} setPage={noop} total={5} />)
+
     expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Next page' })).not.toBeDisabled()
   })
 
   it('disables the next button on the last page', () => {
     render(<BottomContent page={5} setPage={noop} total={5} />)
+
     expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Previous page' })).not.toBeDisabled()
   })
@@ -40,9 +43,11 @@ describe('bottomContent', () => {
     render(<Harness initialPage={2} total={5} />)
 
     await user.click(screen.getByRole('button', { name: 'Next page' }))
+
     expect(screen.getByTestId('current-page')).toHaveTextContent('3')
 
     await user.click(screen.getByRole('button', { name: 'Previous page' }))
+
     expect(screen.getByTestId('current-page')).toHaveTextContent('2')
   })
 
@@ -51,11 +56,13 @@ describe('bottomContent', () => {
     render(<Harness total={5} />)
 
     await user.click(screen.getByRole('button', { name: '4' }))
+
     expect(screen.getByTestId('current-page')).toHaveTextContent('4')
   })
 
   it('caps the visible page window to five entries', () => {
     render(<BottomContent page={6} setPage={noop} total={20} />)
+
     expect(screen.getByRole('button', { name: '4' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '8' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '3' })).toBeNull()
@@ -64,6 +71,7 @@ describe('bottomContent', () => {
 
   it('clamps the window against the last page', () => {
     render(<BottomContent page={20} setPage={noop} total={20} />)
+
     expect(screen.getByRole('button', { name: '16' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '20' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '15' })).toBeNull()

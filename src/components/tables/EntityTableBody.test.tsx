@@ -56,17 +56,21 @@ describe('entityTableBody', () => {
 
     expect(screen.getByText('Failed to load feature gates')).toBeInTheDocument()
     expect(screen.getByText('upstream')).toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: /retry/iu }))
+
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
   it('falls back to a generic error description for non-Error values', () => {
     renderBody({ error: 'nope', errorTitle: 'Failed to load', isError: true })
+
     expect(screen.getByText('An unknown error occurred')).toBeInTheDocument()
   })
 
   it('does not treat isError as an error row without an errorTitle', () => {
     renderBody({ isError: true, items: EMPTY_ITEMS })
+
     expect(screen.getByText('No feature gates found')).toBeInTheDocument()
   })
 
@@ -77,12 +81,15 @@ describe('entityTableBody', () => {
 
     expect(screen.getByText('No results with the current filters')).toBeInTheDocument()
     expect(screen.queryByText('No feature gates found')).not.toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: /clear all filters/iu }))
+
     expect(onClearFilters).toHaveBeenCalledTimes(1)
   })
 
   it('renders rows', () => {
     renderBody({ items: GATE_ITEMS })
+
     expect(screen.getByText('gate_one')).toBeInTheDocument()
   })
 })

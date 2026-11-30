@@ -68,6 +68,7 @@ describe('useGateOverrideHandlers', () => {
     const payloads = updateGateOverrides.mock.calls.map(
       (call) => (call[0] as { overrides: { failingUserIDs: string[] } }).overrides,
     )
+
     expect(
       payloads.every((payload) => payload.failingUserIDs.filter((id) => id === 'u_fail').length === 1),
     ).toBeTruthy()
@@ -125,6 +126,7 @@ describe('useGateOverrideHandlers', () => {
     await waitFor(() => {
       expect(deleteGateOverrides).toHaveBeenCalledTimes(2)
     })
+
     expect(deleteGateOverrides.mock.calls.map((call) => call[0])).toStrictEqual([
       { gateId: 'gate-1', overrides: { passingUserIDs: ['u_1'] } },
       {

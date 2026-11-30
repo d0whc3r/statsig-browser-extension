@@ -16,11 +16,13 @@ const renderDetails = (props: { isLoading: boolean; error: unknown; experiment?:
 describe('experimentSheetDetails', () => {
   it('shows skeletons while loading', () => {
     const { container } = renderDetails({ error: null, isLoading: true })
+
     expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0)
   })
 
   it('shows an Error message and a fallback for unknown errors', () => {
     renderDetails({ error: new Error('timeout'), isLoading: false })
+
     expect(screen.getByText(/Failed to load experiment details: timeout/u)).toBeInTheDocument()
   })
 
@@ -44,11 +46,13 @@ describe('experimentSheetDetails', () => {
 
   it('uses a fallback message for non-Error failures', () => {
     renderDetails({ error: 'nope', isLoading: false })
+
     expect(screen.getByText(/Unknown error/u)).toBeInTheDocument()
   })
 
   it('returns nothing when there is no experiment', () => {
     const { container } = renderDetails({ error: null, isLoading: false })
+
     expect(container).toBeEmptyDOMElement()
   })
 })

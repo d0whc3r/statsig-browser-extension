@@ -29,6 +29,7 @@ describe('featureGatesTable', () => {
 
   it('renders mocked feature gates', () => {
     renderWithProviders(<FeatureGatesTable />)
+
     expect(screen.getByText('new_checkout_flow')).toBeInTheDocument()
     expect(screen.getByText('dark_theme_enabled')).toBeInTheDocument()
   })

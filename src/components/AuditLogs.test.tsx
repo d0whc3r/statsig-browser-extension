@@ -54,6 +54,7 @@ describe('auditLogs', () => {
     expect(screen.getByText('new_checkout_flow')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /new_checkout_flow/u }))
+
     expect(useUIStore.getState().currentAuditLogId).toBe(mockAuditLogs[0]?.id)
     expect(useUIStore.getState().isAuditLogDetailSheetOpen).toBeTruthy()
     expect(useUIStore.getState().isAuditLogSheetOpen).toBeFalsy()
@@ -74,6 +75,7 @@ describe('auditLogs', () => {
     renderWithProviders(<AuditLogs />)
 
     await user.type(screen.getByPlaceholderText(/search/iu), 'checkout')
+
     expect(useUiPreferencesStore.getState().auditLogs.filterValue).toBe('checkout')
   })
 
@@ -97,6 +99,7 @@ describe('auditLogs', () => {
     const { user } = renderWithProviders(<AuditLogs />)
 
     expect(screen.getByText('Gate 40')).toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: 'Previous page' }))
 
     expect(screen.getByText('Gate 30')).toBeInTheDocument()
@@ -125,22 +128,27 @@ describe('auditLogs', () => {
     const { user } = renderWithProviders(<AuditLogs />)
 
     await user.click(screen.getByRole('button', { name: /Refresh/u }))
+
     expect(refetch).toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: 'Load More' }))
+
     expect(fetchNextPage).toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: '3' }))
+
     expect(screen.getByText('Gate 20')).toBeInTheDocument()
     expect(useUiPreferencesStore.getState().auditLogs.page).toBe(3)
 
     await user.click(screen.getByRole('combobox', { name: 'Rows per page' }))
     await user.click(await screen.findByRole('option', { name: '25' }))
+
     expect(useUiPreferencesStore.getState().auditLogs).toMatchObject({ page: 1, rowsPerPage: 25 })
     expect(screen.getByText('Gate 24')).toBeInTheDocument()
 
     await user.click(screen.getByRole('combobox', { name: 'Filter by action' }))
     await user.click(await screen.findByRole('option', { name: /Delete/u }))
+
     expect(useUiPreferencesStore.getState().auditLogs.actionFilter).toBe('delete')
     expect(screen.queryByText('Gate 0')).not.toBeInTheDocument()
   })

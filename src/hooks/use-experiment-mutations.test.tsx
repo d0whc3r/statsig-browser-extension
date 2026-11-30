@@ -42,6 +42,7 @@ describe('useExperimentMutations', () => {
     await waitFor(() => {
       expect(onAddSuccess).toHaveBeenCalled()
     })
+
     expect(saveMock).toHaveBeenCalledWith(experiment, override)
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['overrides', 'exp_1'] })
   })
@@ -58,6 +59,7 @@ describe('useExperimentMutations', () => {
     await waitFor(() => {
       expect(onDeleteSuccess).toHaveBeenCalled()
     })
+
     expect(deleteMock).toHaveBeenCalledWith(experiment, override)
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['overrides', 'exp_1'] })
   })
@@ -74,6 +76,7 @@ describe('useExperimentMutations', () => {
     await waitFor(() => {
       expect(result.current.error).toBeInstanceOf(Error)
     })
+
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['overrides', 'exp_1'] })
     expect(onAddSuccess).not.toHaveBeenCalled()
   })

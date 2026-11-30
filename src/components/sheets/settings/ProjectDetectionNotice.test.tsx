@@ -30,10 +30,12 @@ describe('projectDetectionNotice', () => {
   it('shows nothing without projects or while detection is pending', () => {
     setPageProject({ hasProjects: false })
     const { container, rerender } = render(<ProjectDetectionNotice />)
+
     expect(container).toBeEmptyDOMElement()
 
     setPageProject({ status: 'pending' })
     rerender(<ProjectDetectionNotice />)
+
     expect(container).toBeEmptyDOMElement()
   })
 
@@ -55,20 +57,24 @@ describe('projectDetectionNotice', () => {
   it('shows the unknown SDK key, or a generic phrase when the key is missing', () => {
     setPageProject({ detectedKey: 'client-abc', status: 'unknown-project' })
     const { rerender } = render(<ProjectDetectionNotice />)
+
     expect(screen.getByText('client-abc')).toBeInTheDocument()
 
     setPageProject({ status: 'unknown-project' })
     rerender(<ProjectDetectionNotice />)
+
     expect(screen.getByText(/This page uses a Statsig SDK key, which none/u)).toBeInTheDocument()
   })
 
   it('explains an unverifiable page and a page without Statsig', () => {
     setPageProject({ status: 'unverifiable' })
     const { rerender } = render(<ProjectDetectionNotice />)
+
     expect(screen.getByText(/the page cannot be checked/u)).toBeInTheDocument()
 
     setPageProject({ status: 'no-statsig' })
     rerender(<ProjectDetectionNotice />)
+
     expect(screen.getByText(/No Statsig SDK was detected/u)).toBeInTheDocument()
   })
 })

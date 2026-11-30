@@ -67,6 +67,7 @@ describe('useTheme', () => {
     await waitFor(() => {
       expect(document.documentElement.classList.contains('dark')).toBeTruthy()
     })
+
     expect(document.documentElement.classList.contains('light')).toBeFalsy()
   })
 
@@ -90,6 +91,7 @@ describe('useTheme', () => {
     await waitFor(() => {
       expect(document.documentElement.classList.contains('dark')).toBeTruthy()
     })
+
     expect(result.current.resolvedTheme).toBe('dark')
   })
 
@@ -97,6 +99,7 @@ describe('useTheme', () => {
     const { changeOsScheme } = setupMatchMedia(false)
     useWxtStorageMock.mockReturnValue(['system', vi.fn(), false])
     renderHook(() => useTheme())
+
     expect(document.documentElement.className).toBe('light')
 
     changeOsScheme(true)

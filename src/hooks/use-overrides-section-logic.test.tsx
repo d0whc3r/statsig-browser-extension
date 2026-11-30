@@ -72,6 +72,7 @@ describe('useOverridesSectionLogic', () => {
     act(() => {
       result.current.addOverride({ ...gateOverride, groupID: 'group_b' })
     })
+
     expect(state.updateMutation).toHaveBeenCalledWith({
       experiment: state.experiment,
       override: { ...gateOverride, groupID: 'group_b' },
@@ -80,6 +81,7 @@ describe('useOverridesSectionLogic', () => {
     act(() => {
       result.current.deleteOverride(userOverride)
     })
+
     expect(state.deleteMutation).toHaveBeenCalledWith({ experiment: state.experiment, override: userOverride })
   })
 
@@ -102,11 +104,13 @@ describe('useOverridesSectionLogic', () => {
     act(() => {
       result.current.handleCreateOverrideClick()
     })
+
     expect(result.current.view).toBe('form')
 
     act(() => {
       state.onAddSuccess?.()
     })
+
     expect(result.current.view).toBe('table')
   })
 })

@@ -59,6 +59,7 @@ describe('custom fetch bridge', () => {
 
     const expectedHeaders = expect.objectContaining({ 'STATSIG-API-KEY': 'console-a' })
     const expectedConfig = expect.objectContaining({ headers: expectedHeaders })
+
     expect(sendMessageMock).toHaveBeenCalledWith(expect.objectContaining({ config: expectedConfig }))
   })
 
@@ -69,6 +70,7 @@ describe('custom fetch bridge', () => {
     await fetcher('/gates')
 
     const [[callArg]] = sendMessageMock.mock.calls
+
     expect(callArg).toMatchObject({ config: { headers: { 'STATSIG-API-KEY': 'console-a' } } })
   })
 
@@ -80,6 +82,7 @@ describe('custom fetch bridge', () => {
 
     const expectedHeaders = expect.objectContaining({ 'STATSIG-API-KEY': 'console-explicit' })
     const expectedConfig = expect.objectContaining({ headers: expectedHeaders })
+
     expect(sendMessageMock).toHaveBeenCalledWith(expect.objectContaining({ config: expectedConfig }))
   })
 
@@ -91,6 +94,7 @@ describe('custom fetch bridge', () => {
     })
 
     const [[callArg]] = sendMessageMock.mock.calls
+
     expect(callArg).toMatchObject({
       config: {
         method: 'POST',

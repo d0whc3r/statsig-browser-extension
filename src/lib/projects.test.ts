@@ -114,13 +114,16 @@ describe('matchProject', () => {
 
   it('ignores a fingerprint with too few or too sparse matches', () => {
     const twoOfFour = project({ gateHashes: ['1', '2'] })
+
     expect(matchProject([twoOfFour], detected({ gateHashes: ['1', '2', '3', '4'] }))).toBeNull()
 
     const halfOfSix = project({ gateHashes: ['1', '2', '3', 'x', 'y', 'z'] })
     const sixPageHashes = detected({ gateHashes: ['1', '2', '3', 'a', 'b', 'c'] })
+
     expect(matchProject([halfOfSix], sixPageHashes)).toStrictEqual({ projectId: 'p1', reason: 'fingerprint' })
 
     const oneOfSix = project({ gateHashes: ['1', '2', 'x', 'y', 'z', 'w'] })
+
     expect(matchProject([oneOfSix], sixPageHashes)).toBeNull()
   })
 

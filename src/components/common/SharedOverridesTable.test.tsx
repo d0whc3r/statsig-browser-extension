@@ -72,6 +72,7 @@ describe('sharedOverridesTable', () => {
       .getAllByRole('row')
       .slice(1)
       .map((row) => row.textContent)
+
     expect(names).toStrictEqual(['alphayou', 'bravoother', 'charlieother'])
   })
 })

@@ -187,6 +187,7 @@ describe('useProjectMatching', () => {
     await waitFor(() => {
       expect(setActiveProjectMock).toHaveBeenCalledWith('p2')
     })
+
     expect(setProjectMatchMock).toHaveBeenLastCalledWith({ projectId: 'p2', reason: 'origin' })
   })
 })

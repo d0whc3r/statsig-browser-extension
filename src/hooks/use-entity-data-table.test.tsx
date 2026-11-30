@@ -73,18 +73,21 @@ describe('useEntityDataTable', () => {
     act(() => {
       nameHeader()?.onSort?.({})
     })
+
     expect(result.current.items.map((item) => item.name)).toStrictEqual(['alpha', 'bravo', 'charlie'])
     expect(nameHeader()?.sortDirection).toBe('asc')
 
     act(() => {
       nameHeader()?.onSort?.({})
     })
+
     expect(result.current.items.map((item) => item.name)).toStrictEqual(['charlie', 'bravo', 'alpha'])
     expect(nameHeader()?.sortDirection).toBe('desc')
 
     act(() => {
       nameHeader()?.onSort?.({})
     })
+
     expect(result.current.items.map((item) => item.name)).toStrictEqual(['bravo', 'alpha', 'charlie'])
     expect(nameHeader()?.sortDirection).toBeFalsy()
   })

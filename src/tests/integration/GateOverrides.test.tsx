@@ -167,6 +167,7 @@ describe('gate Overrides Flow', () => {
     // Wait for data to load and user_pass to be rendered
     // Use findAllByText because user_pass appears in context card AND list
     const userElements = await screen.findAllByText('user_pass')
+
     expect(userElements.length).toBeGreaterThanOrEqual(1)
 
     // Show others to see user_fail and environment overrides
@@ -193,9 +194,13 @@ describe('gate Overrides Flow', () => {
 
     // Delete user_pass (current user, no confirmation)
     const userElements = await screen.findAllByText('user_pass')
+
     expect(userElements.length).toBeGreaterThanOrEqual(1)
+
     const row = userElements.find((el) => el.closest('tr'))?.closest('tr')
+
     expect(row).toBeDefined()
+
     const deleteBtn = within(row as HTMLElement).getByRole('button')
     await user.click(deleteBtn)
 
@@ -261,6 +266,7 @@ describe('gate Overrides Flow', () => {
         passingIDs: ['new_stable_1'],
         unitID: 'stableID',
       })
+
       expect(poster).toHaveBeenCalledWith(
         '/gates/gate_1/overrides',
         expect.objectContaining({

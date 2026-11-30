@@ -53,6 +53,7 @@ describe('useUiPreferencesStore', () => {
     await useUiPreferencesStore.persist.rehydrate()
 
     const state = useUiPreferencesStore.getState()
+
     expect(state.activeTab).toBe('experiments')
     expect(state.tables.experiments.filterValue).toBe('checkout')
     expect(state.tables.experiments.page).toBe(3)
@@ -75,6 +76,7 @@ describe('useUiPreferencesStore', () => {
     await useUiPreferencesStore.persist.rehydrate()
 
     const state = useUiPreferencesStore.getState()
+
     expect(state.activeTab).toBe('audit_logs')
     expect(state.tables.featureGates.filterValue).toBe('partial')
     expect(state.tables.featureGates.page).toBe(1)
@@ -104,6 +106,7 @@ describe('useUiPreferencesStore', () => {
     await useUiPreferencesStore.persist.rehydrate()
 
     const state = useUiPreferencesStore.getState()
+
     expect(state.activeTab).toBe(DEFAULT_UI_PREFERENCES.activeTab)
     expect(state.auditLogs).toStrictEqual({
       ...DEFAULT_UI_PREFERENCES.auditLogs,
@@ -123,6 +126,7 @@ describe('useUiPreferencesStore', () => {
     await useUiPreferencesStore.persist.rehydrate()
 
     const state = useUiPreferencesStore.getState()
+
     expect(state.activeTab).toBe('experiments')
     expect(state.auditLogs).toStrictEqual(DEFAULT_UI_PREFERENCES.auditLogs)
     expect(state.tables).toStrictEqual(DEFAULT_UI_PREFERENCES.tables)
@@ -138,6 +142,7 @@ describe('useUiPreferencesStore', () => {
     await useUiPreferencesStore.persist.rehydrate()
 
     const state = useUiPreferencesStore.getState()
+
     expect(state.tables.featureGates.filterValue).toBe('legacy-gate')
     expect(state.tables.featureGates.facetFilters).toStrictEqual({ tags: ['beta'] })
     expect(state.tables.featureGates.rowsPerPage).toBe(25)

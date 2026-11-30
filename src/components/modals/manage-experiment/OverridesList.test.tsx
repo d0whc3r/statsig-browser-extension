@@ -54,6 +54,7 @@ describe('overridesList', () => {
     renderList()
 
     const row = within(gateTable()).getByText('gate_in_unknown').closest('tr')!
+
     expect(within(row).getAllByText('unknown_group').length).toBeGreaterThanOrEqual(1)
     expect(within(gateTable()).getByText('Zeta')).toBeInTheDocument()
     expect(within(userTable()).getByText('Alpha')).toBeInTheDocument()
@@ -63,9 +64,11 @@ describe('overridesList', () => {
     const { user } = renderList()
 
     await user.click(within(gateTable()).getByRole('button', { name: 'Group' }))
+
     expect(columnText(gateTable(), 1)).toStrictEqual(['gate_in_alpha', 'gate_in_unknown', 'gate_in_zeta'])
 
     await user.click(within(userTable()).getByRole('button', { name: 'Group' }))
+
     expect(columnText(userTable(), 0)).toStrictEqual(['user_alphaYou', 'user_zetaYou'])
   })
 
@@ -82,10 +85,13 @@ describe('overridesList', () => {
     renderList(false)
 
     const deleteButtons = screen.getAllByRole('button', { name: 'Delete override' })
+
     expect(deleteButtons.length).toBeGreaterThan(0)
+
     for (const button of deleteButtons) {
       expect(button).toBeDisabled()
     }
+
     expect(screen.getByRole('button', { name: /Add Manual/iu })).toBeDisabled()
   })
 

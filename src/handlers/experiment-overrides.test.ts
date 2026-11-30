@@ -140,6 +140,7 @@ describe('experiment-overrides handler', () => {
       await removeIdFromExperimentGroup(target)
 
       const [[message]] = sendMessageMock.mock.calls as [[{ config: { body?: string; method: string; url: string } }]]
+
       expect(message.config.method).toBe('DELETE')
       expect(message.config.body).toBeUndefined()
       expect(message.config.url).toBe(
@@ -153,6 +154,7 @@ describe('experiment-overrides handler', () => {
       await removeIdFromExperimentGroup({ ...target, environment: null, id: 'user_1', unitType: 'userID' })
 
       const [[message]] = sendMessageMock.mock.calls as [[{ config: { url: string } }]]
+
       expect(message.config.url).toBe(
         `${API_BASE_URL}/experiments/exp%2Fa%20b/overrides/userID/user_1?groupID=Test%20B&unitType=userID`,
       )

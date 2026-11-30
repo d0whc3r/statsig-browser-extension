@@ -27,6 +27,7 @@ describe('statsigKeysSettings', () => {
         {(control) => <StatsigKeysSettings control={control} />}
       </Harness>,
     )
+
     expect(screen.getByRole('textbox')).toHaveValue('statsig_user')
   })
 
@@ -39,6 +40,7 @@ describe('statsigKeysSettings', () => {
     )
     const input = screen.getByRole('textbox')
     await user.type(input, 'my_key')
+
     expect(input).toHaveValue('my_key')
   })
 })

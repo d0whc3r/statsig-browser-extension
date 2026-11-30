@@ -75,16 +75,19 @@ describe('auditGates', () => {
         makeRule({ environments: [], id: 'fallback', passPercentage: 100 }),
       ],
     })
+
     expect(issuesOf([gate])).not.toContain('always_on')
   })
 
   it('does not infer every project environment from the loaded rules', () => {
     const gate = healthyGate({ rules: [makeRule({ passPercentage: 100 })] })
+
     expect(issuesOf([gate])).not.toContain('always_on')
   })
 
   it('does not flag always_on when a holdout can reject users', () => {
     const gate = healthyGate({ holdoutIDs: ['holdout'], rules: [makeRule({ environments: [], passPercentage: 100 })] })
+
     expect(issuesOf([gate])).not.toContain('always_on')
   })
 
@@ -149,12 +152,14 @@ describe('auditGates', () => {
       makeRule({ environments: [], id: 'second', passPercentage: 100 }),
     ]
     const gates = [healthyGate({ rules }), healthyGate({ id: 'gate-2', rules: rules.toReversed() })]
+
     expect(issuesOf(gates)).not.toContain('twin_gates')
   })
 
   it('does not treat different enabled states or ID types as twin gates', () => {
     const rules = [makeRule({ passPercentage: 100 })]
     const gate = healthyGate({ rules })
+
     expect(issuesOf([gate, healthyGate({ id: 'gate-2', isEnabled: false, rules })])).not.toContain('twin_gates')
     expect(issuesOf([gate, healthyGate({ id: 'gate-2', idType: 'companyID', rules })])).not.toContain('twin_gates')
   })
@@ -165,6 +170,7 @@ describe('auditGates', () => {
       healthyGate({ rules, targetApps: 'app-1' }),
       healthyGate({ id: 'gate-2', rules, targetApps: ['app-1'] }),
     ]
+
     expect(issuesOf(gates)).toContain('twin_gates')
     expect(issuesOf([gates[0], healthyGate({ id: 'gate-2', rules, targetApps: ['app-2'] })])).not.toContain(
       'twin_gates',
@@ -177,6 +183,7 @@ describe('auditGates', () => {
 
   it('does not treat gates with holdouts as equivalent gates', () => {
     const rules = [makeRule({ passPercentage: 100 })]
+
     expect(
       issuesOf([healthyGate({ holdoutIDs: ['holdout'], rules }), healthyGate({ id: 'gate-2', rules })]),
     ).not.toContain('twin_gates')

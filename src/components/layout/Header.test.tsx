@@ -13,6 +13,7 @@ describe('header', () => {
 
   it('renders the Statsig wordmark and version', () => {
     render(<Header onLogout={vi.fn()} />)
+
     expect(screen.getByAltText('Statsig')).toBeInTheDocument()
     expect(screen.getByText(/^v/u)).toBeInTheDocument()
   })
@@ -24,14 +25,17 @@ describe('header', () => {
 
     await user.click(screen.getByRole('button'))
     await user.click(screen.getByRole('menuitem', { name: /user details/iu }))
+
     expect(useUIStore.getState().isUserDetailsSheetOpen).toBeTruthy()
 
     await user.click(screen.getByRole('button'))
     await user.click(screen.getByRole('menuitem', { name: /^settings$/iu }))
+
     expect(useUIStore.getState().isSettingsSheetOpen).toBeTruthy()
 
     await user.click(screen.getByRole('button'))
     await user.click(screen.getByRole('menuitem', { name: /logout/iu }))
+
     expect(onLogout).toHaveBeenCalledTimes(1)
   })
 })

@@ -57,6 +57,7 @@ describe('useStableId', () => {
 
   it('uses the typed ID when the page has none, and drops it on clear', async () => {
     const { result } = await renderUseStableId()
+
     expect(result.current.isMissing).toBeTruthy()
     expect(result.current.stableId).toBeUndefined()
 
@@ -64,12 +65,14 @@ describe('useStableId', () => {
     await waitFor(() => {
       expect(result.current).toMatchObject({ manualStableId: 'typed', source: 'manual', stableId: 'typed' })
     })
+
     await expect(getManualStableId(SITE_A)).resolves.toBe('typed')
 
     await act(() => result.current.clearManualStableId())
     await waitFor(() => {
       expect(result.current.stableId).toBeUndefined()
     })
+
     await expect(getManualStableId(SITE_A)).resolves.toBeUndefined()
   })
 
@@ -123,6 +126,7 @@ describe('useStableId', () => {
   it('does not carry the typed ID of one origin to another', async () => {
     await saveManualStableId(SITE_A, 'id-a')
     const { result, queryClient } = await renderUseStableId()
+
     expect(result.current.stableId).toBe('id-a')
 
     getActiveTabMock.mockResolvedValue({ id: 2, url: `${SITE_B}/page` })
@@ -131,6 +135,7 @@ describe('useStableId', () => {
     await waitFor(() => {
       expect(result.current).toMatchObject({ isLoading: false, isMissing: true })
     })
+
     expect(result.current.stableId).toBeUndefined()
   })
 })

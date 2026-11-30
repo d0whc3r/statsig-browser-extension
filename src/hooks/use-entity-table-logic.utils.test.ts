@@ -74,9 +74,11 @@ describe('applyFacetFilters', () => {
 describe('toggleFacetSelection', () => {
   it('adds, removes, and prunes empty keys', () => {
     const added = toggleFacetSelection({}, 'tags', 'ui')
+
     expect(added).toStrictEqual({ tags: ['ui'] })
 
     const secondValue = toggleFacetSelection(added, 'tags', 'checkout')
+
     expect(secondValue).toStrictEqual({ tags: ['ui', 'checkout'] })
 
     expect(toggleFacetSelection(secondValue, 'tags', 'ui')).toStrictEqual({ tags: ['checkout'] })

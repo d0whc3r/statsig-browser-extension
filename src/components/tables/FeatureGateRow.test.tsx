@@ -30,6 +30,7 @@ describe('featureGateRow', () => {
     expect(screen.getByText('checkout')).toBeInTheDocument()
 
     await user.click(screen.getByText('new_checkout_flow'))
+
     expect(onRowClick).toHaveBeenCalledWith(checkoutGate.id)
   })
 
@@ -41,6 +42,7 @@ describe('featureGateRow', () => {
         </TableBody>
       </Table>,
     )
+
     expect(screen.getAllByText('Disabled').length).toBeGreaterThan(0)
   })
 })

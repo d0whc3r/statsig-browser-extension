@@ -25,18 +25,21 @@ describe('featureGateRules', () => {
   it('shows a spinner while rules are loading', () => {
     useFeatureGateRules.mockReturnValue({ data: undefined, error: null, isLoading: true })
     const { container } = render(<FeatureGateRules featureGateId="gate-1" />)
+
     expect(container.querySelector('.animate-spin')).toBeTruthy()
   })
 
   it('shows an error state when the query fails', () => {
     useFeatureGateRules.mockReturnValue({ data: undefined, error: new Error('boom'), isLoading: false })
     render(<FeatureGateRules featureGateId="gate-1" />)
+
     expect(screen.getByText('Failed to load rules')).toBeInTheDocument()
   })
 
   it('shows an empty state when there are no rules', () => {
     useFeatureGateRules.mockReturnValue({ data: [], error: null, isLoading: false })
     render(<FeatureGateRules featureGateId="gate-1" />)
+
     expect(screen.getByText('No rules configured')).toBeInTheDocument()
   })
 

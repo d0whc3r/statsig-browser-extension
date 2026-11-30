@@ -23,6 +23,7 @@ describe('confirmDialog component', () => {
 
   it('does not render when closed', () => {
     render(<ConfirmDialog {...defaultProps} isOpen={false} />)
+
     expect(screen.queryByText('Test Title')).toBeNull()
   })
 
@@ -30,6 +31,7 @@ describe('confirmDialog component', () => {
     render(<ConfirmDialog {...defaultProps} />)
 
     fireEvent.click(screen.getByText('Confirm'))
+
     expect(defaultProps.onConfirm).toHaveBeenCalledWith(expect.any(Object))
   })
 
@@ -37,6 +39,7 @@ describe('confirmDialog component', () => {
     render(<ConfirmDialog {...defaultProps} />)
 
     fireEvent.click(screen.getByText('Cancel'))
+
     expect(defaultProps.onClose).toHaveBeenCalledWith(expect.any(Object))
   })
 

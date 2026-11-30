@@ -74,6 +74,7 @@ describe.each(LIST_HOOKS)('$name', ({ hook, limit, path }) => {
     await waitFor(() => {
       expect(result.current.isSuccess).toBeTruthy()
     })
+
     expect(result.current.hasNextPage).toBeTruthy()
 
     fetcherMock.mockResolvedValueOnce(pageResponse('item_2', 2, limit + 1))
@@ -110,6 +111,7 @@ describe.each(LIST_HOOKS)('$name', ({ hook, limit, path }) => {
     await waitFor(() => {
       expect(result.current.isSuccess).toBeTruthy()
     })
+
     expect(result.current.hasNextPage).toBeTruthy()
 
     fetcherMock.mockResolvedValueOnce(pageResponse('item_2', 2, limit + 1))
@@ -118,6 +120,7 @@ describe.each(LIST_HOOKS)('$name', ({ hook, limit, path }) => {
     })
 
     expect(fetcherMock).toHaveBeenLastCalledWith(`${path}?limit=${limit}&page=2`)
+
     await waitFor(() => {
       expect(result.current.hasNextPage).toBeFalsy()
     })

@@ -12,16 +12,19 @@ const noTrafficIssues: GateIssue[] = [{ detail: 'Statsig reports 0 checks per ho
 describe('featureGateSheetDetails', () => {
   it('shows a spinner while loading', () => {
     const { container } = render(<FeatureGateSheetDetails isLoading error={null} />)
+
     expect(container.querySelector('.animate-spin')).toBeTruthy()
   })
 
   it('shows an error state', () => {
     render(<FeatureGateSheetDetails isLoading={false} error={new Error('boom')} />)
+
     expect(screen.getByText('Error loading feature gate details')).toBeInTheDocument()
   })
 
   it('renders tags and description when present', () => {
     render(<FeatureGateSheetDetails isLoading={false} error={null} featureGate={mockFeatureGates[0]} />)
+
     expect(screen.getByText('Tags')).toBeInTheDocument()
     expect(screen.getByText('checkout')).toBeInTheDocument()
     expect(screen.getByText(/brand-new shiny checkout/u)).toBeInTheDocument()
@@ -36,6 +39,7 @@ describe('featureGateSheetDetails', () => {
         issues={noTrafficIssues}
       />,
     )
+
     expect(screen.getByText('Cleanup signals')).toBeInTheDocument()
     expect(screen.getByText('No traffic')).toBeInTheDocument()
     expect(screen.getByText(/0 checks per hour/u)).toBeInTheDocument()

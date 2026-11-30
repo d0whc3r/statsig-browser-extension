@@ -245,6 +245,7 @@ describe('experiment Overrides Flow', () => {
     // Check for User ID override (isCurrentUser: true since we mocked user_123)
     // Use findAllByText because user_123 appears in context card AND list
     const userElements = await screen.findAllByText('user_123')
+
     expect(userElements.length).toBeGreaterThanOrEqual(1)
 
     // Check for Gate override
@@ -289,6 +290,7 @@ describe('experiment Overrides Flow', () => {
         userIDOverrides: [{ environment: 'Production', groupID: 'Test', ids: ['new_user_456'], unitType: 'userID' }],
       })
     })
+
     expect(mockWretch.url).toHaveBeenCalledWith('/experiments/exp_1/overrides')
     expect(poster).not.toHaveBeenCalled()
   })
@@ -326,6 +328,7 @@ describe('experiment Overrides Flow', () => {
         name: 'my_new_gate',
         type: 'gate',
       })
+
       expect(poster).toHaveBeenCalledWith(
         '/experiments/exp_1/overrides',
         expect.objectContaining({
@@ -352,6 +355,7 @@ describe('experiment Overrides Flow', () => {
         userIDOverrides: [expect.objectContaining({ groupID: 'Control', ids: ['user_123'], unitType: 'userID' })],
       })
     })
+
     expect(poster).not.toHaveBeenCalled()
   })
 
@@ -384,6 +388,7 @@ describe('experiment Overrides Flow', () => {
         '/experiments/exp_1/overrides/userID/other_user?groupID=Test&unitType=userID&environment=Production',
       )
     })
+
     expect(mockWretch.delete).toHaveBeenCalledWith()
     expect(mockJson).not.toHaveBeenCalledWith(expect.anything())
   })
@@ -396,6 +401,7 @@ describe('experiment Overrides Flow', () => {
 
     // The layer list replaces the experiment ID overrides, and keeps only this experiment.
     await user.click(await screen.findByText(/Show 1 other overrides/iu))
+
     expect(screen.getByText('layer_user')).toBeInTheDocument()
     expect(screen.queryByText('other_exp')).not.toBeInTheDocument()
     expect(screen.getByText('gate_1')).toBeInTheDocument()
@@ -413,6 +419,7 @@ describe('experiment Overrides Flow', () => {
         op: 'add',
       })
     })
+
     expect(mockWretch.url).toHaveBeenCalledWith('/layers/layer_1/overrides')
   })
 })

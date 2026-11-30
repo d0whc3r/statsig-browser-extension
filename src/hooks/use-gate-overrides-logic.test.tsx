@@ -58,13 +58,17 @@ describe('useGateOverridesLogic', () => {
     const { result } = renderHookWithProviders(() => useGateOverridesLogic('gate-1', makeGateOverride()))
 
     expect(result.current.view).toBe('table')
+
     act(() => {
       result.current.handleSwitchToForm()
     })
+
     expect(result.current.view).toBe('form')
+
     act(() => {
       result.current.handleSwitchToTable()
     })
+
     expect(result.current.view).toBe('table')
   })
 

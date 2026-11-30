@@ -30,6 +30,7 @@ describe('dynamicConfigRow', () => {
     expect(screen.getByText('homepage')).toBeInTheDocument()
 
     await user.click(screen.getByText('homepage_banner_config'))
+
     expect(onRowClick).toHaveBeenCalledWith(enabledConfig.id)
   })
 
@@ -41,6 +42,7 @@ describe('dynamicConfigRow', () => {
         </TableBody>
       </Table>,
     )
+
     expect(screen.getByText('Disabled')).toBeInTheDocument()
     expect(screen.getByText('—')).toBeInTheDocument()
   })

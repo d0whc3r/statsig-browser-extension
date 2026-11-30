@@ -14,6 +14,7 @@ describe('useDebounce', () => {
 
   it('returns the initial value immediately', () => {
     const { result } = renderHook(() => useDebounce('initial', 200))
+
     expect(result.current).toBe('initial')
   })
 
@@ -21,19 +22,23 @@ describe('useDebounce', () => {
     const { rerender, result } = renderHook(({ value }) => useDebounce(value, 200), {
       initialProps: { value: 'a' },
     })
+
     expect(result.current).toBe('a')
 
     rerender({ value: 'b' })
+
     expect(result.current).toBe('a')
 
     act(() => {
       vi.advanceTimersByTime(199)
     })
+
     expect(result.current).toBe('a')
 
     act(() => {
       vi.advanceTimersByTime(1)
     })
+
     expect(result.current).toBe('b')
   })
 
@@ -50,11 +55,13 @@ describe('useDebounce', () => {
     act(() => {
       vi.advanceTimersByTime(299)
     })
+
     expect(result.current).toBe('a')
 
     act(() => {
       vi.advanceTimersByTime(1)
     })
+
     expect(result.current).toBe('c')
   })
 
@@ -65,6 +72,7 @@ describe('useDebounce', () => {
     })
     rerender({ value: 'b' })
     unmount()
+
     expect(clearSpy).toHaveBeenCalled()
   })
 
@@ -80,6 +88,7 @@ describe('useDebounce', () => {
     act(() => {
       vi.advanceTimersByTime(50)
     })
+
     expect(result.current).toBe('b')
   })
 })

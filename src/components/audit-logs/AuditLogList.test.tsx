@@ -27,6 +27,7 @@ describe('auditLogList', () => {
         totalPages={1}
       />,
     )
+
     expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0)
   })
 
@@ -47,6 +48,7 @@ describe('auditLogList', () => {
         totalPages={1}
       />,
     )
+
     expect(screen.getByText('No audit logs found')).toBeInTheDocument()
   })
 
@@ -69,8 +71,11 @@ describe('auditLogList', () => {
         totalPages={1}
       />,
     )
+
     expect(screen.getByText('No results with the current filters')).toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: /clear all filters/iu }))
+
     expect(onClearFilters).toHaveBeenCalledTimes(1)
   })
 
@@ -97,9 +102,11 @@ describe('auditLogList', () => {
     )
 
     await user.click(screen.getByRole('button', { name: /new_checkout_flow/u }))
+
     expect(onViewDetails).toHaveBeenCalledWith(mockAuditLogs[0]?.id)
 
     await user.click(screen.getByRole('button', { name: /load more/iu }))
+
     expect(onLoadMore).toHaveBeenCalled()
 
     rerender(
@@ -118,6 +125,7 @@ describe('auditLogList', () => {
         totalPages={1}
       />,
     )
+
     expect(screen.getByRole('button', { name: /loading/iu })).toBeDisabled()
 
     rerender(
@@ -136,6 +144,7 @@ describe('auditLogList', () => {
         totalPages={1}
       />,
     )
+
     expect(screen.queryByRole('button', { name: /load more/iu })).not.toBeInTheDocument()
   })
 
@@ -187,6 +196,7 @@ describe('auditLogList', () => {
     )
 
     await user.click(screen.getByRole('button', { name: '2' }))
+
     expect(setPage).toHaveBeenCalledWith(2)
   })
 })

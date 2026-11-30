@@ -33,6 +33,7 @@ describe('transformOverridesResponse logic', () => {
     }
 
     const transformed = transformOverridesResponse(mockResponse)
+
     expect(transformed.userIDOverrides).toHaveLength(1)
     expect(transformed.userIDOverrides[0].ids).toStrictEqual(['user_1'])
   })
@@ -50,6 +51,7 @@ describe('transformOverridesResponse logic', () => {
     }
 
     const transformed = transformOverridesResponse(mockResponse)
+
     expect(transformed.overrides).toHaveLength(1)
     expect(transformed.overrides[0].name).toBe('gate_1')
   })

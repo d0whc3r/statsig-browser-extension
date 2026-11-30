@@ -44,10 +44,12 @@ describe('dynamicConfigSheet', () => {
   it('shows loading skeletons and an error message', () => {
     useDynamicConfig.mockReturnValue({ data: undefined, error: null, isLoading: true })
     const { rerender } = renderWithProviders(<DynamicConfigSheet />)
+
     expect(document.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0)
 
     useDynamicConfig.mockReturnValue({ data: undefined, error: new Error('nope'), isLoading: false })
     rerender(<DynamicConfigSheet />)
+
     expect(screen.getByText(/Failed to load config details: nope/u)).toBeInTheDocument()
   })
 

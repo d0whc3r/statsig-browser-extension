@@ -51,6 +51,7 @@ describe('layer-overrides handler', () => {
     await expect(addIdToLayerGroup(target)).resolves.toStrictEqual(layerState)
 
     const config = sentConfig()
+
     expect(config.method).toBe('PATCH')
     expect(config.url).toBe(`${API_BASE_URL}/layers/layer%2Fa%20b/overrides`)
     expect(JSON.parse(String(config.body))).toStrictEqual({
@@ -68,6 +69,7 @@ describe('layer-overrides handler', () => {
     await removeIdFromLayerGroup(target)
 
     const config = sentConfig()
+
     expect(config.method).toBe('DELETE')
     expect(config.body).toBeUndefined()
     expect(config.url).toBe(
