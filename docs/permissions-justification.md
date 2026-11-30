@@ -1,24 +1,33 @@
 # Permission Justifications
 
+The manifest (`wxt.config.ts`) requests `storage`, `scripting`, and `activeTab`, plus the host permissions `<all_urls>` and `https://statsigapi.net/*`. The extension registers no content script.
+
 ## activeTab
 
 **Justification:**
-This permission is required to allow the extension to interact with the current tab when the user clicks the extension icon. It is used to:
+The extension reads the current tab only when the user opens the popup. `activeTab` grants access to that tab for that action. The extension uses this access to find the Statsig SDK on the page and to read the current Statsig user.
 
-1.  Detect if the Statsig SDK is initialized on the current page.
-2.  Inject scripts (`browser.scripting.executeScript` via WXT) to retrieve the current Statsig user object (`statsig.getCurrentUser()`) and SDK state.
-3.  Read and write local storage associated with Statsig configurations (e.g., overrides) specifically on the active page.
-    The extension only accesses the tab's content when the user explicitly invokes it, ensuring privacy and minimal permission scope.
+## Scripting
+
+**Justification:**
+When the popup opens, the extension calls `browser.scripting.executeScript` on the active tab. The injected function (`getUserDetailsFromPage`, bundled in the extension) runs in the page and returns:
+
+1.  The current Statsig user and SDK context, from `window.__STATSIG__` or `window.statsig`.
+2.  The identifiers that tell which Statsig project the page uses: client SDK keys, hashed SDK keys, and hashed gate names. Some of these come from the SDK evaluation cache in the page's `localStorage` (`statsig.cached.evaluations.*`).
+
+The function only reads. It does not change the page, the SDK, or `localStorage`. The extension validates the returned data before it uses it.
 
 ## Host Permissions
 
 **Justification:**
 
-1.  `<all_urls>`: The extension is designed to work on _any_ web application that uses the Statsig SDK. Since Statsig is a general-purpose feature flagging platform, our users (developers) implement it on their own domains. We cannot predict which domains will use it, so we need access to all URLs to run `browser.scripting.executeScript` on the active tab, which reads the SDK state and facilitates debugging features (like overrides and experiment forcing) on the developer's application.
-2.  `https://statsigapi.net/*`: This specific host permission is required to communicate with the Statsig API for:
-    - Fetching current project configurations (gates, experiments, dynamic configs).
-    - Applying overrides via the Statsig Console API (using the user's provided API key).
-    - Validating API keys.
+1.  `<all_urls>`: Developers run the Statsig SDK on their own domains, so the extension cannot know these domains in advance. This permission lets the extension run the read-only script above on any page where the user opens the popup.
+2.  `https://statsigapi.net/*`: The extension calls the Statsig Console API to:
+    - Fetch gates, experiments, dynamic configs, and audit logs.
+    - Create, change, and remove overrides with the API key that the user provides.
+    - Validate API keys and identify the project of each key.
+
+The background script sends requests only to `https://statsigapi.net`, and only when the request comes from the extension itself.
 
 ## Remote Code
 
@@ -26,39 +35,28 @@ This permission is required to allow the extension to interact with the current 
 **No.**
 
 **Justification/Clarification:**
-The extension does **NOT** load, execute, or interpret any code hosted remotely (e.g., via CDN, external servers, or eval() of fetched strings).
-All scripts executed by the extension (including those injected via `browser.scripting.executeScript`) are fully bundled within the extension package itself (`storage-helper.js` and the page reader functions).
-The use of `browser.scripting` is strictly limited to injecting these _local_, _bundled_ resources into the page context to interact with the page's DOM and `window` object (specifically to access `window.statsig`). No external JavaScript is ever retrieved or executed.
-
-## Scripting
-
-**Justification:**
-The `scripting` permission is essential for the core functionality of the extension. It is used to:
-
-1.  Inject the `storage-helper.js` script into the active tab's context. This allows the extension to read and write the local storage that the Statsig SDK uses to store override values.
-2.  Inject functions to retrieve the current Statsig user details (`getUserDetailsFromPage`) from the page's global scope.
-    Without this permission, the extension cannot interact with the Statsig SDK running on the user's page to provide debugging capabilities.
+The extension does **NOT** load, execute, or interpret code from a remote location (for example, a CDN, an external server, or `eval()` of fetched strings). The only script that the extension injects is `getUserDetailsFromPage`, which is bundled in the extension package. It runs in the page context to read the `window` object of the Statsig SDK.
 
 ## Storage
 
 **Justification:**
-The `storage` permission (`browser.storage.local` via WXT) is used to persist:
+The `storage` permission (`browser.storage.local` via WXT) keeps:
 
-1.  **User Settings**: The Statsig Console API Key provided by the user.
-2.  **Extension State**: Caching fetched configurations (gates/experiments) to improve performance and reduce API calls.
-3.  **Preferences**: UI preferences like the last active tab in the extension popup.
-    This data is stored locally on the user's device and is never shared externally except when making authenticated requests to the Statsig API (using the stored API key).
+1.  **Projects**: the Statsig Console API key and label of each project that the user adds, the active project, and cached project identifiers (client keys and gate hashes).
+2.  **Preferences**: the theme, the last active tab, and table and audit log settings.
+
+This data stays on the user's device. The extension sends the API key only to `statsigapi.net`, to authenticate Console API requests.
 
 ## Single Purpose Description
 
 **Description:**
-A developer tool that allows Statsig users to debug feature gates, force experiment variations, and inspect dynamic configurations directly within their web applications by interacting with the Statsig SDK and API.
+A developer tool that lets Statsig users debug feature gates, force experiment variations, and inspect dynamic configurations in their web applications. It reads the Statsig SDK on the page and calls the Statsig Console API.
 
 ## Data Usage Policy Certification
 
 **Certification:**
-I certify that this extension only collects and uses data strictly necessary for its stated purpose (debugging Statsig SDK implementations).
+I certify that this extension collects and uses only the data that its stated purpose requires (debugging Statsig SDK implementations).
 
-- **Statsig API Key**: Stored locally and used only to authenticate requests to the Statsig API on behalf of the user.
-- **Page Data**: The extension reads the `window.statsig` object and specific local storage keys related to Statsig. It does not collect browsing history, personal data, or unrelated page content.
-- **Data Transmission**: Data is only transmitted to `statsigapi.net` (the official Statsig API) to perform the requested debugging actions. No data is sent to third-party servers or tracking services.
+- **Statsig API Key**: Stored locally. Used only to authenticate requests to the Statsig API for the user.
+- **Page Data**: The extension reads the Statsig SDK objects on the page and the Statsig evaluation cache in `localStorage`. It does not collect browsing history, personal data, or unrelated page content.
+- **Data Transmission**: The extension sends data only to `statsigapi.net` (the official Statsig API) to do the actions that the user requests. It sends no data to third-party servers or tracking services.

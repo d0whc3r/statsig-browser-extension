@@ -1,12 +1,10 @@
 # Contributing to Statsig Browser Extension
 
-Thank you for your interest in contributing to the Statsig Browser Extension! This document provides guidelines and instructions for contributing to this project.
+This document tells you how to set up, check, and submit changes to the Statsig Browser Extension.
 
 ## Development Setup
 
-1.  **Prerequisites**:
-    - Node.js (v24 or higher)
-    - pnpm (v10 recommended)
+1.  **Prerequisites**: install pnpm. `package.json` declares the toolchain in `devEngines`: Node.js 26.13.1 and pnpm 12.23.0. pnpm downloads both versions when your local versions differ (`onFail: download`).
 
 2.  **Clone the repository**:
 
@@ -21,20 +19,53 @@ Thank you for your interest in contributing to the Statsig Browser Extension! Th
     pnpm install
     ```
 
-4.  **Start development server**:
+4.  **Start the development build**:
+
     ```bash
-    pnpm dev
-    # Or specific browser:
-    pnpm dev:chrome
-    pnpm dev:firefox
+    pnpm dev          # Chrome
+    pnpm dev:firefox  # Firefox
     ```
+
+    `pnpm dev` opens a browser with a persistent profile in `.dev-profile` (`.dev-profile-ff` for Firefox). See `web-ext.config.ts`.
+
+## Commands
+
+| Command                             | What it does                                                    |
+| ----------------------------------- | --------------------------------------------------------------- |
+| `pnpm build` / `pnpm zip:all`       | Build the extension, or build and zip it for Chrome and Firefox |
+| `pnpm lint` / `pnpm lint:fix`       | Run oxlint                                                      |
+| `pnpm format` / `pnpm format:check` | Run oxfmt                                                       |
+| `pnpm type-check`                   | Type-check the app, unit test, and e2e projects                 |
+| `pnpm knip`                         | Find unused files, exports, and dependencies                    |
+| `pnpm test`                         | Run the Vitest unit and integration tests                       |
+| `pnpm test:e2e`                     | Build for Chrome and run the Playwright tests in `e2e/`         |
+
+Git hooks (Husky) run `lint-staged` before each commit and `pnpm test` before each push.
 
 ## Code Standards
 
-- **Linting**: We use `oxlint` for high-performance linting. Run `pnpm lint` to check for issues and `pnpm lint:fix` to fix them.
-- **Formatting**: We use `oxfmt` for lightning-fast formatting. Run `pnpm format` to format your code or `pnpm format:check` to verify.
-- **Testing**: We use `vitest` for unit and integration testing. Run `pnpm test` to run tests.
-- **Data Fetching**: Use `wretch` for API requests and `tanstack-query` for managing the server state in the UI. All network calls from the popup must be routed through `background.ts` via the `API_REQUEST` message (available in `src/lib/fetcher.ts`).
+- **Linting**: oxlint runs in strict mode with `maxWarnings: 0` and type-aware rules. It also loads the TanStack Query and Testing Library plugins. See `oxlint.config.ts`.
+- **Formatting**: oxfmt formats code and Markdown. See `.oxfmtrc.json`.
+- **Testing**: Vitest with Testing Library for unit and integration tests. Playwright for e2e tests.
+- **Data fetching**: use `wretch` through `src/lib/fetcher.ts` and TanStack Query hooks. The popup sends every Console API request to `entrypoints/background.ts` as an `API_REQUEST` message. See [Architecture](docs/architecture.md).
+- **Page access**: the extension has no content script. To read the page, inject a function with `scripting.executeScript` and validate the result with zod, as `src/handlers/get-user-details.ts` does.
+
+## Continuous Integration
+
+The build workflow (`.github/workflows/build.yml`) runs on each pull request on `ubuntu-26.04`. It runs lint, `format:check`, `type-check`, `knip`, unit tests with coverage, the Chrome build, and the e2e tests. Renovate opens the dependency update pull requests (`renovate.json`).
+
+## Debugging
+
+Development builds (`pnpm dev`) log through `devLog` in `src/lib/debug.ts`. Production builds and tests do not log.
+
+- **Popup logs**: right-click the popup, select **Inspect**, and enable the **Info** level in the console. Entries start with `[statsig-ext:fetch]`.
+- **Background logs**: open `chrome://extensions`, then click **service worker** on the extension card. Entries start with `[statsig-ext:background]`.
+
+Each build stamps a build id on the popup and on the background. When the two ids differ, the popup logs a warning.
+
+### "The extension background is out of date"
+
+This error means that Chrome kept an old background script. Close the dev browser and delete the `Default/Service Worker` folder in `.dev-profile`. Then run `pnpm dev` again.
 
 ## Commit Message Guidelines
 
@@ -55,8 +86,8 @@ We use [Conventional Commits](https://www.conventionalcommits.org/) to automate 
 - **refactor**: A code change that neither fixes a bug nor adds a feature.
 - **perf**: A code change that improves performance.
 - **test**: Adding missing tests or correcting existing tests.
-- **build**: Changes that affect the build system or external dependencies (example scopes: gulp, broccoli, npm).
-- **ci**: Changes to our CI configuration files and scripts (example scopes: Travis, Circle, BrowserStack, SauceLabs).
+- **build**: Changes that affect the build system or external dependencies.
+- **ci**: Changes to the CI configuration files and scripts.
 - **chore**: Other changes that don't modify src or test files.
 - **revert**: Reverts a previous commit.
 
@@ -79,28 +110,11 @@ For detailed instructions on how the release process works and how to configure 
 
 1.  Fork the repository and create your branch from `main`.
 2.  If you've added code that should be tested, add tests.
-3.  Ensure the test suite passes (`pnpm test`).
-4.  Make sure your code lints (`pnpm lint`).
+3.  Make sure `pnpm lint`, `pnpm format:check`, `pnpm type-check`, `pnpm knip`, and `pnpm test` pass.
+4.  Run `pnpm test:e2e` if you changed popup behavior.
 5.  Follow the commit message guidelines.
 6.  Issue that pull request!
 
-## Dependency security exceptions
+## Dependency security
 
-Run `pnpm audit` after dependency changes. The lockfile contains compatible security
-updates; the scoped `fx-runner>shell-quote` override replaces its vulnerable exact
-pin. Keep install-script restrictions in `pnpm-workspace.yaml` enabled.
-
-As of 2026-10-13, two development dependencies have no published fix. Keep their
-advisories visible and review them again by **2026-11-13**:
-
-- `node-forge` 1.4.0: [GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv).
-  It comes through `web-ext > @devicefarmer/adbkit`. The affected RSA verification
-  belongs to adbkit's TCP USB server. The reviewed web-ext workflows use its ADB
-  client, not that server, and target Chrome and desktop Firefox. Reassess before
-  adding TCP USB server functionality or another node-forge caller.
-- `braces` 3.0.3: [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm).
-  It comes through release tooling and micromatch. The reviewed release callers
-  use `micromatch()` and `.isMatch()`, which call picomatch directly; the vulnerable
-  brace expansion paths are `.parse()`, `.braces()` and `.braceExpand()`. Patterns
-  are maintained in repository configuration. Reassess before using those paths
-  or accepting patterns from external input.
+Run `pnpm audit` after dependency changes. The scoped `fx-runner>shell-quote` override in `pnpm-workspace.yaml` replaces a vulnerable exact pin. Keep the install-script restrictions (`allowBuilds`) in `pnpm-workspace.yaml`.

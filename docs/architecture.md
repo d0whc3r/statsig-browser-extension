@@ -9,32 +9,49 @@ Technical reference for the extension internals. For setup, commit conventions, 
 - **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
 - **Data Fetching**: [wretch](https://github.com/elbywan/wretch) + [TanStack Query v5](https://tanstack.com/query/latest)
 - **State Management**: [Zustand](https://github.com/pmndrs/zustand)
-- **Forms**: [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/) v4
-- **Testing**: [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/)
+- **Forms**: [React Hook Form](https://react-hook-form.com/)
+- **Validation**: [Zod](https://zod.dev/) v4 for forms and for data read from the page
+- **Testing**: [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/), [Playwright](https://playwright.dev/) for e2e
 - **Linting & Formatting**: [oxlint](https://oxlint.dev/) + [oxfmt](https://github.com/oxc-project/oxfmt)
 - **Icons**: [Lucide React](https://lucide.dev/)
-- **CI/CD**: GitHub Actions, [semantic-release](https://github.com/semantic-release/semantic-release), [Codecov](https://codecov.io/), [SonarCloud](https://sonarcloud.io/)
-- **Package Manager**: [pnpm](https://pnpm.io/)
+- **CI/CD**: GitHub Actions, [Renovate](https://docs.renovatebot.com/), [semantic-release](https://github.com/semantic-release/semantic-release), [Codecov](https://codecov.io/), [SonarCloud](https://sonarcloud.io/)
+- **Toolchain**: Node.js 26.13.1 and [pnpm](https://pnpm.io/) 12.23.0, declared in `package.json` `devEngines`
 
 ## Project Structure
 
-- `entrypoints/`: Extension entry points (`popup/index.html`, `background.ts`)
+- `entrypoints/`: extension entry points (`popup/`, `background.ts`). There is no content script.
 - `src/components/`: React components
-  - `audit-logs/`: Audit log list, filters, and row components
-  - `common/`: Shared components (context cards, override forms, dialogs, tables)
-  - `layout/`: Header, tabs, and global modal wrapper
-  - `cleanup/`: Gate cleanup findings, filters, and audit panel
-  - `modals/`: Auth form and modal
-    - `manage-experiment/`: Experiment override dialog, forms, rows, and context card
-    - `manage-gate-overrides/`: Gate override dialog, forms, rows, and context card
-  - `sheets/`: Detail sheets for gates, experiments, and configs
-- `src/handlers/`: API interaction logic (gate/experiment overrides, user details, initial login, project fingerprint)
-- `src/hooks/`: TanStack Query hooks, storage hooks, mutation logic, and form hooks
-- `src/lib/`: Core utilities (`fetcher`, `rules`, `storage`, `utils`, `query-client`)
-- `src/store/`: Zustand stores (`use-settings-store`, `use-ui-store`, `use-context-store`)
-- `src/types/`: TypeScript definitions (Statsig API types, audit logs, gates, experiments)
-- `src/utils/`: Utility functions (audit log helpers, etc.)
-- `src/tests/`: Test setup, unit tests, and integration tests
+  - `audit-logs/`: audit log list, filters, and rows
+  - `cleanup/`: gate cleanup panel, issue filter, and finding cards
+  - `common/`: shared components (context cards, override forms, dialogs, tables)
+  - `layout/`: header, tabs, project status chip, project picker, and page project gate
+  - `modals/`: auth form, experiment override dialog, and gate override dialog
+  - `sheets/`: detail sheets for gates, experiments, and configs, plus settings and user details
+- `src/handlers/`: API and page logic (overrides, user details, unit ID types, initial login, project fingerprint)
+- `src/hooks/`: TanStack Query hooks, storage hooks, mutations, and form hooks
+- `src/lib/`: core modules (`fetcher`, `debug`, `pagination`, `projects`, `gate-audit`, `storage`, `get-user-details-injector`)
+- `src/store/`: Zustand stores (`use-settings-store`, `use-ui-store`, `use-ui-preferences-store`, `use-context-store`)
+- `src/types/`: TypeScript types for the Statsig API and the page SDK
+- `src/utils/`: audit log helpers
+- `src/tests/`: test setup, unit tests, and integration tests
+- `e2e/`: Playwright tests that load the built Chrome extension
+
+## Request Flow
+
+1. The popup calls the Console API through `src/lib/fetcher.ts`. The fetcher adds the `STATSIG-API-KEY` header from the active project. A request that already has the header keeps it.
+2. The fetcher sends the request to the background as an `API_REQUEST` message.
+3. `entrypoints/background.ts` forwards the request only when the sender is this extension and the URL origin is `https://statsigapi.net`. It blocks all other requests.
+4. The background returns the response body as raw text, with the status and headers. The popup builds a `Response` and parses the body.
+
+The background has no storage access and holds no key.
+
+## Page Detection
+
+The extension reads the page only when the popup opens. `src/handlers/get-user-details.ts` injects `getUserDetailsFromPage` (`src/lib/get-user-details-injector.ts`) with `scripting.executeScript` in the page's main world. The function reads the Statsig user, the SDK context, and the project identifiers. The handler validates the result with zod, because page data is untrusted. See [Project key detection](project-key-detection.md).
+
+## Development Logs
+
+`devLog` in `src/lib/debug.ts` logs only in development builds. Each build defines a build id (`__BUILD_ID__` in `wxt.config.ts`). The background returns its build id with each response, and the popup logs a warning when the ids differ. See the Debugging section in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Project Transitions
 
@@ -42,10 +59,10 @@ The settings store owns credential activation for project additions, switches,
 removals, and external storage changes. During a credential change it reports a
 pending state, closes project-specific editors, and cancels/removes project query
 cache entries. Settings and page user detection remain available. A usable key is
-published only after its background storage mirror is written. Writes are
+published only after its stored key mirror (`apiKeyStorage`) is written. Writes are
 serialized, and an older completion cannot activate a newer selection's key.
 Failed persistence keeps project data blocked until a retry succeeds.
-The fetch bridge captures each ready request's key before asynchronous background
+The fetcher captures each ready request's key before asynchronous background
 delivery, so a request already submitted for one project keeps that credential
 even if another project becomes active. Explicit login/fingerprint keys take
 precedence over the active key.
@@ -75,6 +92,6 @@ user overrides before removing a gate. See [Statsig evaluation semantics](https:
 
 ## Related Docs
 
-- [Project key detection](project-key-detection.md) — how the extension matches a page's SDK key to a stored project
-- [Permissions justification](permissions-justification.md) — why each manifest permission is requested
-- [Publishing](publishing.md) — release automation and store submission
+- [Project key detection](project-key-detection.md): how the extension matches a page's SDK key to a stored project
+- [Permissions justification](permissions-justification.md): why each manifest permission is requested
+- [Publishing](publishing.md): release automation and store submission

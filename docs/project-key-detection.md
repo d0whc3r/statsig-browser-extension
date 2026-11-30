@@ -20,8 +20,7 @@ The page always initializes with a **client SDK key**. It is public. Verified lo
 | `?k=client-…` query param                      | `/v1/initialize` (or proxy) + `/v1/rgstr` | yes                                                  | yes (`cloud.qdrant.io/v1/feature-config?k=…`, `prodregistryv2.org/v1/rgstr?k=…`) |
 
 `getContext()` returns `{ sdkKey, options, values, user, errorBoundary, session, stableID, sdkInstanceID }`
-— the extension already ships this context to the popup (`useContextStore.detectedContext`), it just
-never reads `sdkKey`.
+— `getUserDetailsFromPage` reads `sdkKey` from it (see section 4).
 
 ### Hashed key (`hashed_sdk_key_used`) — works when the key is hidden
 
@@ -125,16 +124,16 @@ with the refresh button, since a brand-new client key would otherwise look like 
 - `src/lib/get-user-details-injector.ts` — `getUserDetailsFromPage` also returns `keys`
   (`sdkKeys` from `instances`/`srInstances`/`acInstances`/`getContext()`, `hashedSdkKeys` and
   `gateHashes` from `values` and from the cached-evaluations fallback in `localStorage`). The popup
-  injects it with `scripting.executeScript` (`src/handlers/get-user-details.ts`), which **serializes
-  the function on its own**: every helper it uses must be declared inside it, imports and
+  injects it with `scripting.executeScript` (`src/handlers/get-user-details.ts`) and validates the
+  result with zod. `executeScript` **serializes the function on its own**: every helper it uses must be declared inside it, imports and
   module-level constants are not available in the page.
 - `src/hooks/use-detected-statsig-keys.ts` — runs that injection on popup open and stores the result
   in `useContextStore.detectedKeys`. `executeScript` is the only way the extension reads the page:
   it registers no content script.
 - `src/lib/storage.ts` — `projectsStorage` (a list of `StatsigProject`) plus
-  `activeProjectIdStorage`; `apiKeyStorage` is kept as the mirror of the active project's key, so
-  `entrypoints/background.ts` stays unchanged. A previously stored single key is migrated into the
-  first project on startup.
+  `activeProjectIdStorage`; `apiKeyStorage` mirrors the active project's key. The popup's fetcher
+  sets the key header; `entrypoints/background.ts` only forwards the request. A previously stored
+  single key is migrated into the first project on startup.
 - `src/handlers/project-fingerprint.ts` — `GET /console/v1/keys`, falling back to
   `GET /console/v1/gates` hashes when the Console key lacks `can_access_keys`.
   `useBackfillProjectFingerprints` fills this in for projects that have no identifiers yet
@@ -150,7 +149,8 @@ with the refresh button, since a brand-new client key would otherwise look like 
   `useProjectMatching` stops re-matching so the page cannot drag the user back, and closing the popup
   drops everything. Nothing is written to storage beyond the active project id the detection already
   moves around — pinning an origin stays an explicit Settings action.
-- Not done: preselecting the environment from the client key's `environments` / `envTier`.
+- Override forms preselect the environment from the page user's `statsigEnvironment.tier`
+  (`BaseOverrideContextCard`). Not done: preselecting it from the client key's `environments`.
 
 ## 5. Limits found
 

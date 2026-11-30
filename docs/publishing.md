@@ -23,14 +23,12 @@ You must create a single repository secret named `SUBMIT_KEYS` containing a JSON
 {
   "$schema": "https://github.com/PlasmoHQ/bpp/raw/main/keys.schema.json",
   "chrome": {
-    "zip": ".output/statsig-browser-extension-{version}-chrome.zip", // Pattern for the built zip
     "extId": "dcoabmhfndkoogomhielncgjbaomfkmh",
     "clientId": "your-client-id",
     "clientSecret": "your-client-secret",
     "refreshToken": "your-refresh-token"
   },
   "firefox": {
-    "file": ".output/statsig-browser-extension-{version}-firefox.zip", // Pattern for the built output
     "sourceFile": ".output/statsig-browser-extension-{version}-sources.zip", // Pattern for source code
     "extId": "your-extension-id",
     "apiKey": "your-jwt-issuer",
@@ -38,6 +36,8 @@ You must create a single repository secret named `SUBMIT_KEYS` containing a JSON
   }
 }
 ```
+
+The submit workflow sets `chrome.zip` and `firefox.zip` to the zip files that it builds in `.output/`, so you do not need to put them in the secret.
 
 ### Credentials Guide
 
@@ -58,9 +58,7 @@ You must create a single repository secret named `SUBMIT_KEYS` containing a JSON
 
 ### GitHub Token
 
-### GitHub Token
-
-- `GITHUB_TOKEN`: Automatically provided by GitHub Actions, but ensure the workflow has `contents: write` permissions.
+- `GITHUB_TOKEN`: GitHub Actions provides it. The release job requests `contents: write`, `issues: write`, and `pull-requests: write`.
 
 ## Release Process
 
@@ -72,15 +70,15 @@ The release process is fully automated via GitHub Actions on the `main` branch.
     - `BREAKING CHANGE`: Triggers a Major release (v2.0.0).
 2.  **Push**: Push to `main`.
 3.  **Release Workflow (`release.yml`)**:
-    - Installs dependencies, runs linting and tests.
-    - Determines the next version using `semantic-release`.
+    - Runs lint, type-check, unit tests, and e2e tests.
+    - Determines the next version with `semantic-release`.
     - Updates `package.json` and `CHANGELOG.md`.
-    - Creates a GitHub Release and a git tag.
+    - Builds the Chrome and Firefox zips (`pnpm zip:chrome && pnpm zip:firefox`, from `.releaserc.json`).
+    - Creates a git tag and a GitHub Release with the zips attached.
 4.  **Submit Workflow (`submit.yml`)**:
-    - Triggered automatically by the `release` (published) event.
-    - Can also be triggered manually via "Run workflow" (workflow_dispatch).
-    - Builds the extension for Chrome and Firefox using `wxt` (`pnpm zip:chrome && pnpm zip:firefox`).
-    - Publishes the generated `.zip` artifacts to Chrome Web Store and Firefox AMO using `PlasmoHQ/bpp`.
+    - Runs when a `v*` tag is pushed. You can also run it manually (`workflow_dispatch`) and pick the stores.
+    - Builds the zips with `pnpm zip:chrome` and `pnpm zip:firefox`.
+    - Publishes them to the Chrome Web Store and Firefox AMO with `PlasmoHQ/bpp`.
 
 ## Manual Trigger (Emergency)
 
@@ -89,12 +87,12 @@ If the automatic submission fails or you need to retry without creating a new ve
 1.  Go to the "Actions" tab in GitHub.
 2.  Select the **"Submit to Web Store"** workflow.
 3.  Click **"Run workflow"**.
-4.  Select the `main` branch and click **"Run workflow"**.
+4.  Select the `main` branch, choose the stores, and click **"Run workflow"**.
 
 ## Local Testing & Troubleshooting
 
 ### Common Issues
 
-1.  **"No extension artifacts found"**: The workflow uses `pnpm zip:all` to generate artifacts in `.output/`. Ensure this command works locally.
+1.  **"No extension artifacts found"**: The workflow runs `pnpm zip:chrome` and `pnpm zip:firefox` to write the zips to `.output/`. Run `pnpm zip:all` locally to check that both commands work.
 2.  **Authentication Errors**: Double-check your `SUBMIT_KEYS` secret in GitHub. Ensure tokens haven't expired (especially for Chrome, though the refresh token should handle it).
 3.  **Version Conflicts**: If the version in `package.json` (managed by semantic-release) conflicts with a version already on the store (e.g., if you manually uploaded a version with the same number), the publish will fail. Always let semantic-release handle versioning.
