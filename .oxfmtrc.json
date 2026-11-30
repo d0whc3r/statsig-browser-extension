@@ -5,6 +5,7 @@
     ".github/",
     ".specify/",
     ".vscode/",
+    "media/hyperframes/",
     "node_modules/",
     "dist/",
     "coverage/",

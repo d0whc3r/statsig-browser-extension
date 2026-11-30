@@ -48,6 +48,7 @@
     "test": "vitest",
     "test:e2e": "pnpm build:chrome && playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "screenshots": "pnpm build:chrome && playwright test --config e2e/screenshots/playwright.screenshots.config.ts",
     "pre-push": "pnpm test",
     "pre-commit": "lint-staged"
   },

@@ -43,7 +43,7 @@
   // Playwright plugin reads playwright.config.ts; declare shared fixtures
   // and mock helpers so they aren't reported as unused.
   "playwright": {
-    "config": ["playwright.config.ts"],
+    "config": ["playwright.config.ts", "e2e/screenshots/playwright.screenshots.config.ts"],
     "entry": ["e2e/**/*.e2e.ts", "e2e/fixtures.ts", "e2e/mocks.ts", "e2e/mock-data.ts", "e2e/extension-runtime.ts"],
   },
 }

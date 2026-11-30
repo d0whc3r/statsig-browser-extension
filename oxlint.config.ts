@@ -30,6 +30,7 @@ export default defineConfig({
     '.specify',
     '.claude',
     'specs',
+    'media/hyperframes',
   ],
   jsPlugins: ['eslint-plugin-testing-library', { name: '@tanstack/query', specifier: '@tanstack/eslint-plugin-query' }],
   options: {
@@ -94,6 +95,14 @@ export default defineConfig({
         'typescript/no-non-null-assertion': 'off',
         'typescript/no-unsafe-type-assertion': 'off',
         'typescript/require-await': 'off',
+      },
+    },
+    {
+      // Demo data and the pacing of the demo video are literal values by nature.
+      files: ['e2e/screenshots/**'],
+      rules: {
+        'max-lines': 'off',
+        'no-magic-numbers': 'off',
       },
     },
     {

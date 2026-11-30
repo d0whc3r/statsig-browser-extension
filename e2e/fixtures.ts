@@ -17,8 +17,8 @@ interface ExtensionFixtures {
 }
 
 export const test = base.extend<ExtensionFixtures>({
-  // oxlint-disable-next-line no-empty-pattern
-  context: async ({}, contextUse) => {
+  // `use.contextOptions` (viewport, scale factor, video) reaches the persistent context through here.
+  context: async ({ contextOptions }, contextUse) => {
     if (!existsSync(EXTENSION_PATH)) {
       throw new Error(
         `Extension build not found at ${EXTENSION_PATH}. Run \`pnpm build:chrome\` before running e2e tests.`,
@@ -33,6 +33,7 @@ export const test = base.extend<ExtensionFixtures>({
         '--no-default-browser-check',
       ],
       channel: 'chromium',
+      ...contextOptions,
     })
 
     await contextUse(context)
