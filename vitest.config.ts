@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config'
 import { WxtVitest } from 'wxt/testing/vitest-plugin'
 
 export default defineConfig({
+  define: { __BUILD_ID__: JSON.stringify('test-build') },
   // oxlint-disable-next-line new-cap
   plugins: [WxtVitest(), react()],
   test: {
@@ -15,7 +16,7 @@ export default defineConfig({
       reporter: ['text', 'json', 'html'],
     },
     environment: 'happy-dom',
-    exclude: ['**/node_modules/**', '**/dist/**', '**/.output/**', 'e2e/**'],
+    exclude: ['**/.git/**', '**/node_modules/**', '**/dist/**', '**/.output/**', 'e2e/**'],
     globals: true,
     mockReset: false,
     // Threads beat the default forks pool by ~20% here; nothing in this suite needs process isolation.
