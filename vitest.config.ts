@@ -16,7 +16,7 @@ export default defineConfig({
       reporter: ['text', 'json', 'html'],
     },
     environment: 'happy-dom',
-    exclude: ['**/.git/**', '**/node_modules/**', '**/dist/**', '**/.output/**', 'e2e/**'],
+    exclude: ['**/.git/**', '.agents/**', '.claude/**', '**/node_modules/**', '**/dist/**', '**/.output/**', 'e2e/**'],
     globals: true,
     mockReset: false,
     // Threads beat the default forks pool by ~20% here; nothing in this suite needs process isolation.
