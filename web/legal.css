@@ -1,0 +1,66 @@
+/* Hallmark · shape: Long Document · the legal pages, set on the shared tokens and chrome of styles.css · copy: verbatim · terms and policy text are never reworded
+ * genre: modern-minimal · theme: Console (shared with styles.css) · redesign: full · v2.0.0 */
+/* Hallmark · dismissed F1 · the straight quotes sit inside the legal text, which stays word for word */
+/* Hallmark · dismissed 77 · a legal page is one long document, not a landing page of sections */
+/* Hallmark · waive 78 · Long Document shape, heads inline in the policy text · a policy page reads as one document, so its section heads stay at item size under the page title */
+/* Hallmark · waive 77 · Long Document shape, one prose column at 62ch · legal prose keeps a reading measure instead of filling ten columns */
+/* Hallmark · reworded "← Home", "Terms & Conditions →" and "Privacy Policy →" to the bare page names · 63 names the glued arrows */
+
+.doc-page {
+  max-width: 72ch;
+  padding-block: var(--space-3xl) var(--section-gap-s);
+}
+.doc-header {
+  display: grid;
+  gap: var(--space-md);
+  padding-bottom: var(--space-xl);
+  margin-bottom: var(--space-xl);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.doc-header h1 {
+  font-size: var(--text-display-s);
+}
+.doc-date {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.doc-content {
+  line-height: 1.7;
+  color: var(--color-ink-2);
+}
+.doc-content h2 {
+  margin: var(--space-2xl) 0 var(--space-md);
+  font-size: var(--text-title);
+  line-height: 1.2;
+  color: var(--color-ink);
+}
+.doc-content p,
+.doc-content ul {
+  max-width: 62ch;
+  margin: 0 0 var(--space-md);
+}
+.doc-content ul {
+  padding-left: var(--space-lg);
+}
+.doc-content li + li {
+  margin-top: var(--space-xs);
+}
+.doc-content a {
+  color: var(--color-ink);
+  text-decoration-color: var(--color-rule-2);
+}
+.doc-content a:hover {
+  text-decoration-color: var(--color-focus);
+}
+.doc-content a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.doc-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-2xl);
+  padding-top: var(--space-xl);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}

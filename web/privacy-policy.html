@@ -7,24 +7,33 @@
     <meta name="description" content="Privacy Policy for the Statsig Browser Extension." />
     <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400&display=swap"
+    />
+    <link rel="stylesheet" href="./legal.css" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <header class="topbar">
-      <div class="topbar-inner">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="masthead">
+      <div class="masthead-inner container">
+        <nav class="masthead-nav" aria-label="Top navigation">
+          <a class="nav-link" href="./index.html">Home</a>
+        </nav>
         <a class="brand" href="./index.html">
-          <img class="brand-logo" src="./favicon-32.png" alt="Statsig logo" />
+          <img class="brand-logo" src="./favicon-32.png" alt="Statsig logo" width="32" height="32" />
           <span class="brand-name">Statsig Browser Extension</span>
         </a>
-        <nav class="topbar-nav" aria-label="Top navigation">
-          <a class="nav-link" href="./index.html">Home</a>
-          <div class="nav-divider" aria-hidden="true"></div>
+        <nav class="masthead-nav masthead-nav-end" aria-label="Legal navigation">
           <a class="nav-link" href="./terms-and-conditions.html">Terms</a>
-          <a class="nav-link active" href="./privacy-policy.html">Privacy</a>
+          <a class="nav-link" href="./privacy-policy.html" aria-current="page">Privacy</a>
         </nav>
       </div>
     </header>
-    <main class="container">
+    <main class="container" id="main">
       <div class="doc-page">
         <div class="doc-header">
           <h1>Privacy Policy</h1>
@@ -93,8 +102,8 @@
         </div>
 
         <nav class="doc-nav" aria-label="Document navigation">
-          <a class="btn btn-outline" href="./index.html">← Home</a>
-          <a class="btn btn-outline" href="./terms-and-conditions.html">Terms & Conditions →</a>
+          <a class="btn btn-quiet" href="./index.html">Home</a>
+          <a class="btn btn-quiet" href="./terms-and-conditions.html">Terms & Conditions</a>
         </nav>
       </div>
     </main>
