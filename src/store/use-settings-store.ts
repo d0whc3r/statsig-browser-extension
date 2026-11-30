@@ -3,11 +3,11 @@ import type { StoreApi } from 'zustand'
 
 import { create } from 'zustand'
 
-import type { StatsigProject } from '@/src/lib/projects'
+import type { ApiKeyType, StatsigProject } from '@/src/lib/projects'
 
-import { createProject, findProject } from '@/src/lib/projects'
+import { createProject, findProject, getProjectKeyType } from '@/src/lib/projects'
 import { queryClient } from '@/src/lib/query-client'
-import { activeProjectIdStorage, apiKeyStorage, projectsStorage } from '@/src/lib/storage'
+import { activeProjectIdStorage, apiKeyStorage, apiKeyTypeStorage, projectsStorage } from '@/src/lib/storage'
 import { useUIStore } from '@/src/store/use-ui-store'
 
 interface SettingsState {
@@ -18,7 +18,8 @@ interface SettingsState {
   isApiKeyLoading: boolean
 
   initialize: () => Promise<void>
-  addProject: (apiKey: string) => Promise<string>
+  /** Adds a project, or activates the one with this key. A given `apiKeyType` replaces the stored one. */
+  addProject: (apiKey: string, apiKeyType?: ApiKeyType) => Promise<string>
   removeProject: (projectId: string) => Promise<void>
   setActiveProject: (projectId: string, pinOrigin?: string) => Promise<void>
   updateProject: (projectId: string, changes: Partial<Omit<StatsigProject, 'id'>>) => Promise<void>
@@ -28,8 +29,11 @@ interface SettingsState {
 const persist = async (projects: StatsigProject[], activeProjectId: string) => {
   await projectsStorage.setValue(projects)
   await activeProjectIdStorage.setValue(activeProjectId)
+  const active = findProject(projects, activeProjectId)
+  // Mirror the key type before the key, so a page that sees the new key also sees its type.
+  await apiKeyTypeStorage.setValue(getProjectKeyType(active))
   // Mirror the active key so other extension pages can tell a finished switch from one in progress.
-  await apiKeyStorage.setValue(findProject(projects, activeProjectId)?.apiKey ?? '')
+  await apiKeyStorage.setValue(active?.apiKey ?? '')
 }
 
 const nextLabel = (projects: StatsigProject[]) => `Project ${projects.length + 1}`
@@ -195,14 +199,17 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
   const { initialize, update } = createProjectPersistence(set, get)
   return {
     activeProjectId: '',
-    addProject: async (apiKey: string) => {
+    addProject: async (apiKey: string, apiKeyType?: ApiKeyType) => {
       const { projects } = get()
       const existing = projects.find((project) => project.apiKey === apiKey)
       if (existing) {
-        await get().setActiveProject(existing.id)
+        const updated = apiKeyType
+          ? projects.map((project) => (project.id === existing.id ? applyChanges(project, { apiKeyType }) : project))
+          : projects
+        await update(updated, existing.id)
         return existing.id
       }
-      const project = createProject(apiKey, nextLabel(projects))
+      const project = { ...createProject(apiKey, nextLabel(projects)), apiKeyType: apiKeyType ?? 'write-key' }
       await update([...projects, project], project.id)
       return project.id
     },

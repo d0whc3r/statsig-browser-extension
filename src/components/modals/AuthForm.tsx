@@ -7,6 +7,7 @@ import React, { useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+import { KeyTypeSelect } from '@/src/components/common/KeyTypeSelect'
 import { Button } from '@/src/components/ui/button'
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/src/components/ui/dialog'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/src/components/ui/form'
@@ -20,6 +21,7 @@ const authSchema = z.object({
     .trim()
     .min(1, 'Please enter an API key')
     .startsWith('console-', 'API key should start with "console-"'),
+  apiKeyType: z.enum(['write-key', 'read-key']),
 })
 
 type AuthFormValues = z.infer<typeof authSchema>
@@ -34,6 +36,7 @@ export function AuthForm({ onSuccess }: Readonly<AuthFormProps>) {
   const form = useForm<AuthFormValues>({
     defaultValues: {
       apiKey: '',
+      apiKeyType: 'write-key',
     },
     resolver: zodResolver(authSchema),
   })
@@ -55,7 +58,7 @@ export function AuthForm({ onSuccess }: Readonly<AuthFormProps>) {
 
       if (data.success) {
         // Saving a new active project already clears the cached project queries.
-        await addProject(variables)
+        await addProject(variables, false, form.getValues('apiKeyType'))
         onSuccess()
       }
     },
@@ -88,13 +91,26 @@ export function AuthForm({ onSuccess }: Readonly<AuthFormProps>) {
     [isPending],
   )
 
+  const renderKeyTypeField = useCallback(
+    ({ field }: { field: ControllerRenderProps<AuthFormValues, 'apiKeyType'> }) => (
+      <FormItem>
+        <FormLabel>Key type</FormLabel>
+        <FormControl>
+          <KeyTypeSelect value={field.value} onChange={field.onChange} disabled={isPending} />
+        </FormControl>
+      </FormItem>
+    ),
+    [isPending],
+  )
+
   return (
     <>
       <DialogHeader>
         <DialogTitle>Login to Statsig</DialogTitle>
         <DialogDescription className="pt-2 text-justify">
           Before you can use this extension, you need to login to your Statsig account. This can be done with a{' '}
-          <b>Read Only Statsig Console API Key</b>. This key can be created in the <b>Project Settings</b> under the{' '}
+          <b>Statsig Console API Key</b>. Pick <b>Read & write</b> to change overrides, or <b>Read only</b> to only view
+          them. This key can be created in the <b>Project Settings</b> under the{' '}
           <a
             href="https://console.statsig.com/api_keys"
             target="_blank"
@@ -110,6 +126,7 @@ export function AuthForm({ onSuccess }: Readonly<AuthFormProps>) {
       <Form {...form}>
         <form onSubmit={handleFormSubmit} className="space-y-4 py-4">
           <FormField control={form.control} name="apiKey" render={renderApiKeyField} />
+          <FormField control={form.control} name="apiKeyType" render={renderKeyTypeField} />
 
           <DialogFooter>
             <Button type="submit" disabled={isPending}>

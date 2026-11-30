@@ -30,7 +30,7 @@ export const ExperimentOverrideRow = memo(function ExperimentOverrideRow({
       <TableCell className="font-medium capitalize">{override.type}</TableCell>
       <TableCell>{override.name}</TableCell>
       <OverrideGroupCell groups={groups} groupID={override.groupID} />
-      {canEdit && <DeleteOverrideCell onDelete={handleDelete} isPending={isPending} className="text-destructive" />}
+      <DeleteOverrideCell onDelete={handleDelete} disabled={!canEdit || isPending} className="text-destructive" />
     </TableRow>
   )
 })

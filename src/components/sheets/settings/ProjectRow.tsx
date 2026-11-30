@@ -1,13 +1,14 @@
 import { Check, RefreshCw, Trash2 } from 'lucide-react'
 import React, { useCallback, useState } from 'react'
 
-import type { ProjectMatchReason, StatsigProject } from '@/src/lib/projects'
+import type { ApiKeyType, ProjectMatchReason, StatsigProject } from '@/src/lib/projects'
 
+import { KeyTypeSelect } from '@/src/components/common/KeyTypeSelect'
 import { ProjectLabelInput } from '@/src/components/sheets/settings/ProjectLabelInput'
 import { Badge } from '@/src/components/ui/badge'
 import { Button } from '@/src/components/ui/button'
 import { useRefreshProject, useSwitchProject } from '@/src/hooks/use-projects'
-import { MATCH_REASON_LABELS } from '@/src/lib/projects'
+import { MATCH_REASON_LABELS, getProjectKeyType } from '@/src/lib/projects'
 import { useSettingsStore } from '@/src/store/use-settings-store'
 
 interface ProjectRowProps {
@@ -26,6 +27,26 @@ const detectionBadge = (project: StatsigProject) => {
     return { label: 'Gate fingerprint', variant: 'secondary' as const }
   }
   return { label: 'No detection data', variant: 'outline' as const }
+}
+
+function ProjectKeyTypeSelect({ project }: Readonly<{ project: StatsigProject }>) {
+  const updateProject = useSettingsStore((state) => state.updateProject)
+
+  const handleChange = useCallback(
+    (apiKeyType: ApiKeyType) => {
+      void updateProject(project.id, { apiKeyType })
+    },
+    [project.id, updateProject],
+  )
+
+  return (
+    <KeyTypeSelect
+      value={getProjectKeyType(project)}
+      onChange={handleChange}
+      label={`Key type for ${project.label}`}
+      className="w-40"
+    />
+  )
 }
 
 export function ProjectRow({ isActive, matchReason, project }: Readonly<ProjectRowProps>) {
@@ -70,6 +91,7 @@ export function ProjectRow({ isActive, matchReason, project }: Readonly<ProjectR
         <p className="truncate font-mono text-[10px] text-muted-foreground">
           {project.apiKey.slice(0, KEY_PREVIEW_LENGTH)}…
         </p>
+        <ProjectKeyTypeSelect project={project} />
         <div className="flex flex-wrap items-center gap-1">
           <Badge variant={detection.variant}>{detection.label}</Badge>
           {matchReason && isActive && <Badge variant="default">{MATCH_REASON_LABELS[matchReason]}</Badge>}

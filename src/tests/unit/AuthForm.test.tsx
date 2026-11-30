@@ -65,7 +65,7 @@ describe('authForm component', () => {
     await submitKey('console-valid-key')
 
     await waitFor(() => {
-      expect(addProjectMock).toHaveBeenCalledWith('console-valid-key')
+      expect(addProjectMock).toHaveBeenCalledWith('console-valid-key', false, 'write-key')
     })
     expect(defaultProps.onSuccess).not.toHaveBeenCalled()
     saving.resolve('project-1')
@@ -90,7 +90,28 @@ describe('authForm component', () => {
     await submitKey('  console-valid-key  ')
 
     await waitFor(() => {
-      expect(addProjectMock).toHaveBeenCalledWith('console-valid-key')
+      expect(addProjectMock).toHaveBeenCalledWith('console-valid-key', false, 'write-key')
+    })
+  })
+
+  it('saves the key as read only when the user picks it', async () => {
+    vi.mocked(initialLogin).mockResolvedValue({ data: undefined, error: undefined, success: true })
+    const { user } = renderWithProviders(
+      <Dialog open>
+        <DialogContent>
+          <AuthForm {...defaultProps} />
+        </DialogContent>
+      </Dialog>,
+    )
+
+    expect(screen.getByRole('combobox', { name: 'Key type' })).toHaveTextContent('Read & write')
+    await user.click(screen.getByRole('combobox', { name: 'Key type' }))
+    await user.click(screen.getByRole('option', { name: 'Read only' }))
+    await user.type(screen.getByPlaceholderText('console-...'), 'console-valid-key')
+    await user.click(screen.getByRole('button', { name: /Login/iu }))
+
+    await waitFor(() => {
+      expect(addProjectMock).toHaveBeenCalledWith('console-valid-key', false, 'read-key')
     })
   })
 

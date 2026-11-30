@@ -141,8 +141,40 @@ describe('projectsSettings component', () => {
     await user.click(screen.getByRole('button', { name: /Add/iu }))
 
     await waitFor(() => {
-      expect(addProjectMock).toHaveBeenCalledWith('console-new', false)
+      expect(addProjectMock).toHaveBeenCalledWith('console-new', false, 'write-key')
     })
+  })
+
+  it('adds the project with the key type the user picks', async () => {
+    vi.mocked(initialLogin).mockResolvedValue({ data: undefined, error: undefined, success: true })
+
+    const { user } = renderWithProviders(<ProjectsSettings />)
+
+    await user.click(screen.getByRole('combobox', { name: 'Key type' }))
+    await user.click(screen.getByRole('option', { name: 'Read only' }))
+    await user.type(screen.getByLabelText('Statsig Console API Key'), 'console-new{Enter}')
+
+    await waitFor(() => {
+      expect(addProjectMock).toHaveBeenCalledWith('console-new', false, 'read-key')
+    })
+  })
+
+  it('shows a project saved without a key type as read and write', () => {
+    renderWithProviders(<ProjectsSettings />)
+
+    expect(screen.getByRole('combobox', { name: 'Key type for Project 1' })).toHaveTextContent('Read & write')
+  })
+
+  it('changes the key type of a project', async () => {
+    settingsState.projects = [project({ apiKeyType: 'read-key' })]
+    const { user } = renderWithProviders(<ProjectsSettings />)
+
+    const select = screen.getByRole('combobox', { name: 'Key type for Project 1' })
+    expect(select).toHaveTextContent('Read only')
+    await user.click(select)
+    await user.click(screen.getByRole('option', { name: 'Read & write' }))
+
+    expect(updateProjectMock).toHaveBeenCalledWith('p1', { apiKeyType: 'write-key' })
   })
 
   it('shows a save failure and keeps the typed key', async () => {

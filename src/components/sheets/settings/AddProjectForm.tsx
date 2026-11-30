@@ -1,7 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Loader2, Plus } from 'lucide-react'
 import React, { useCallback, useState } from 'react'
 
+import type { ApiKeyType } from '@/src/lib/projects'
+
+import { KeyTypeSelect } from '@/src/components/common/KeyTypeSelect'
 import { Button } from '@/src/components/ui/button'
 import { Input } from '@/src/components/ui/input'
 import { Label } from '@/src/components/ui/label'
@@ -38,27 +41,27 @@ const validateApiKey = (value: string, configuredKeys: string[], pinOrigin: bool
 export function AddProjectForm({ pinOrigin = false }: Readonly<AddProjectFormProps>) {
   const projects = useSettingsStore((state) => state.projects)
   const addProject = useAddProject()
-  const queryClient = useQueryClient()
 
   const [apiKey, setApiKey] = useState('')
+  const [apiKeyType, setApiKeyType] = useState<ApiKeyType>('write-key')
   const [error, setError] = useState<string>()
 
   const { isPending, mutate } = useMutation({
-    mutationFn: initialLogin,
+    // The mutation stays pending until the project is saved; a refused key or a save failure reaches onError.
+    mutationFn: async (value: string, { client }) => {
+      const loginError = getLoginError(await initialLogin(value))
+      if (loginError) {
+        throw new Error(loginError)
+      }
+      await addProject(value, pinOrigin, apiKeyType)
+      void client.invalidateQueries()
+    },
     onError: (mutationError) => {
       setError(toErrorMessage(mutationError))
     },
-    // The mutation stays pending until the project is saved; a save failure reaches onError.
-    onSuccess: async (data, variables) => {
-      const loginError = getLoginError(data)
-      if (loginError) {
-        setError(loginError)
-        return
-      }
-
-      await addProject(variables, pinOrigin)
+    onSuccess: () => {
       setApiKey('')
-      void queryClient.invalidateQueries()
+      setApiKeyType('write-key')
     },
   })
 
@@ -109,6 +112,7 @@ export function AddProjectForm({ pinOrigin = false }: Readonly<AddProjectFormPro
           Add
         </Button>
       </div>
+      <KeyTypeSelect value={apiKeyType} onChange={setApiKeyType} disabled={isPending} className="w-40" />
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   )

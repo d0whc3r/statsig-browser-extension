@@ -30,12 +30,12 @@ export function OverrideGroupCell({ groups, groupID }: Readonly<{ groups: Group[
 
 interface DeleteOverrideCellProps {
   onDelete: () => void
-  isPending?: boolean
+  disabled?: boolean
   /** Text color of the icon button before hover. */
   className: string
 }
 
-export function DeleteOverrideCell({ onDelete, isPending, className }: Readonly<DeleteOverrideCellProps>) {
+export function DeleteOverrideCell({ onDelete, disabled, className }: Readonly<DeleteOverrideCellProps>) {
   return (
     <TableCell>
       <Tooltip>
@@ -45,7 +45,7 @@ export function DeleteOverrideCell({ onDelete, isPending, className }: Readonly<
             size="icon"
             className={cn('h-8 w-8 hover:text-destructive', className)}
             onClick={onDelete}
-            disabled={isPending}
+            disabled={disabled}
           >
             <Trash2 className="h-4 w-4" />
             <span className="sr-only">Delete override</span>

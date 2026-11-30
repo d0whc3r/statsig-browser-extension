@@ -4,7 +4,7 @@ import { beforeEach, vi, describe, expect, it } from 'vitest'
 import type { StatsigProject } from '@/src/lib/projects'
 
 import { queryClient } from '@/src/lib/query-client'
-import { activeProjectIdStorage, apiKeyStorage, projectsStorage } from '@/src/lib/storage'
+import { activeProjectIdStorage, apiKeyStorage, apiKeyTypeStorage, projectsStorage } from '@/src/lib/storage'
 import { useUIStore } from '@/src/store/use-ui-store'
 
 import { useSettingsStore } from './use-settings-store'
@@ -20,6 +20,9 @@ vi.mock(import('@/src/lib/storage'), async (importOriginal) => ({
     getValue: vi.fn(),
     setValue: vi.fn(),
     watch: vi.fn(),
+  } as any,
+  apiKeyTypeStorage: {
+    setValue: vi.fn(),
   } as any,
   projectsStorage: {
     getValue: vi.fn(),
@@ -231,6 +234,96 @@ describe('useSettingsStore', () => {
     expect(projectId).toBe('p1')
     expect(useSettingsStore.getState().projects).toHaveLength(1)
     expect(useSettingsStore.getState().activeProjectId).toBe('p1')
+  })
+
+  describe('key type', () => {
+    it('treats a stored project without a key type as write-key on startup', async () => {
+      mockStorage([project()], 'p1')
+
+      await useSettingsStore.getState().initialize()
+
+      expect(useSettingsStore.getState().projects[0].apiKeyType).toBeUndefined()
+      expect(apiKeyTypeStorage.setValue).toHaveBeenLastCalledWith('write-key')
+    })
+
+    it('mirrors the stored key type of the active project on startup', async () => {
+      mockStorage([project({ apiKeyType: 'read-key' })], 'p1')
+
+      await useSettingsStore.getState().initialize()
+
+      expect(apiKeyTypeStorage.setValue).toHaveBeenLastCalledWith('read-key')
+    })
+
+    it('mirrors the key type before the key', async () => {
+      await useSettingsStore.getState().addProject('console-new', 'read-key')
+
+      const [typeOrder] = vi.mocked(apiKeyTypeStorage.setValue).mock.invocationCallOrder
+      const [keyOrder] = vi.mocked(apiKeyStorage.setValue).mock.invocationCallOrder
+      expect(typeOrder).toBeLessThan(keyOrder)
+    })
+
+    it('saves the chosen key type on a new project and mirrors it', async () => {
+      await useSettingsStore.getState().addProject('console-new', 'read-key')
+
+      expect(useSettingsStore.getState().projects[0].apiKeyType).toBe('read-key')
+      expect(apiKeyTypeStorage.setValue).toHaveBeenLastCalledWith('read-key')
+    })
+
+    it('saves write-key on a new project without a chosen key type', async () => {
+      await useSettingsStore.getState().addProject('console-new')
+
+      expect(useSettingsStore.getState().projects[0].apiKeyType).toBe('write-key')
+    })
+
+    it('mirrors the key type of the project that becomes active', async () => {
+      useSettingsStore.setState({
+        activeProjectId: 'p1',
+        projects: [project({ apiKeyType: 'read-key' }), project({ apiKey: 'console-b', id: 'p2' })],
+      })
+
+      await useSettingsStore.getState().setActiveProject('p2')
+      expect(apiKeyTypeStorage.setValue).toHaveBeenLastCalledWith('write-key')
+
+      await useSettingsStore.getState().setActiveProject('p1')
+      expect(apiKeyTypeStorage.setValue).toHaveBeenLastCalledWith('read-key')
+    })
+
+    it('mirrors a key type change of the active project', async () => {
+      useSettingsStore.setState({ activeProjectId: 'p1', projects: [project()] })
+
+      await useSettingsStore.getState().updateProject('p1', { apiKeyType: 'read-key' })
+
+      expect(apiKeyTypeStorage.setValue).toHaveBeenLastCalledWith('read-key')
+    })
+
+    it('applies the chosen key type when the key is already configured', async () => {
+      useSettingsStore.setState({ activeProjectId: '', projects: [project({ apiKeyType: 'write-key' })] })
+
+      await useSettingsStore.getState().addProject('console-a', 'read-key')
+
+      const state = useSettingsStore.getState()
+      expect(state.projects).toHaveLength(1)
+      expect(state.projects[0].apiKeyType).toBe('read-key')
+      expect(state.activeProjectId).toBe('p1')
+      expect(apiKeyTypeStorage.setValue).toHaveBeenLastCalledWith('read-key')
+    })
+
+    it('keeps the stored key type when the key is added again without one', async () => {
+      useSettingsStore.setState({ activeProjectId: '', projects: [project({ apiKeyType: 'read-key' })] })
+
+      await useSettingsStore.getState().addProject('console-a')
+
+      expect(useSettingsStore.getState().projects[0].apiKeyType).toBe('read-key')
+      expect(apiKeyTypeStorage.setValue).toHaveBeenLastCalledWith('read-key')
+    })
+
+    it('falls back to write-key when no project is active', async () => {
+      useSettingsStore.setState({ activeProjectId: 'p1', projects: [project({ apiKeyType: 'read-key' })] })
+
+      await useSettingsStore.getState().removeProject('p1')
+
+      expect(apiKeyTypeStorage.setValue).toHaveBeenLastCalledWith('write-key')
+    })
   })
 
   it('should pin an origin to the activated project and unpin it elsewhere', async () => {

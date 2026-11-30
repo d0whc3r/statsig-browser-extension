@@ -1,10 +1,15 @@
 import { djb2 } from '@/src/lib/djb2'
 
+/** Whether a Console Key can change things in Statsig (`write-key`) or only read (`read-key`). */
+export type ApiKeyType = 'write-key' | 'read-key'
+
 /** A Statsig project managed by the extension, identified by its Console API key. */
 export interface StatsigProject {
   id: string
   label: string
   apiKey: string
+  /** Missing on projects saved before the key type was stored, which count as `write-key`. */
+  apiKeyType?: ApiKeyType
   /** CLIENT SDK keys of the project (empty when the Console key lacks the `can_access_keys` scope). */
   clientKeys: string[]
   /** Hashes (djb2) of the project's gate names, used to fingerprint a page when `clientKeys` is empty. */
@@ -46,6 +51,14 @@ export const MATCH_REASON_LABELS: Record<ProjectMatchReason, string> = {
   manual: 'Picked by hand for this popup',
   origin: 'Pinned to this site',
 }
+
+export const getProjectKeyType = (project: StatsigProject | undefined): ApiKeyType => project?.apiKeyType ?? 'write-key'
+
+/** The key types a user can pick, in display order. The first one is the default. */
+export const KEY_TYPE_OPTIONS: { label: string; value: ApiKeyType }[] = [
+  { label: 'Read & write', value: 'write-key' },
+  { label: 'Read only', value: 'read-key' },
+]
 
 export const createProject = (apiKey: string, label: string): StatsigProject => ({
   apiKey,

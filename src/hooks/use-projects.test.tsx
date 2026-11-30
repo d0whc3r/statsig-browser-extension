@@ -58,7 +58,7 @@ describe('project hooks', () => {
 
     await expect(result.current('console-a')).resolves.toBe('p1')
 
-    expect(addProjectMock).toHaveBeenCalledWith('console-a')
+    expect(addProjectMock).toHaveBeenCalledWith('console-a', undefined)
     expect(fetchProjectFingerprintMock).toHaveBeenCalledWith('console-a')
     expect(updateProjectMock).toHaveBeenCalledWith('p1', { clientKeys: ['client-a'], gateHashes: [] })
     expect(setActiveProjectMock).not.toHaveBeenCalled()

@@ -41,9 +41,7 @@ export const OverrideRow = memo(function OverrideRow({
       <TableCell>{override.environment ?? 'All'}</TableCell>
       <TableCell>{override.unitType ?? 'userID'}</TableCell>
       <OverrideGroupCell groups={groups} groupID={override.groupID} />
-      {canEdit && (
-        <DeleteOverrideCell onDelete={handleDelete} isPending={isPending} className="text-muted-foreground" />
-      )}
+      <DeleteOverrideCell onDelete={handleDelete} disabled={!canEdit || isPending} className="text-muted-foreground" />
     </TableRow>
   )
 })

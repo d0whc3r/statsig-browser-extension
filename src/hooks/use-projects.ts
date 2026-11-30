@@ -1,5 +1,7 @@
 import { useCallback, useEffect } from 'react'
 
+import type { ApiKeyType } from '@/src/lib/projects'
+
 import { fetchProjectFingerprint } from '@/src/handlers/project-fingerprint'
 import { useActiveTabOrigin } from '@/src/hooks/use-active-tab-origin'
 import { hasProjectFingerprint } from '@/src/lib/projects'
@@ -15,6 +17,8 @@ const fingerprintRequested = new Set<string>()
  * front of the user keeps winning there even when its project cannot be fingerprinted (Console key
  * without the `can_access_keys` scope, or a page evaluating Statsig server-side).
  *
+ * A given `apiKeyType` also replaces the key type of a project that already has this key.
+ *
  * @returns A callback resolving to the new (or existing) project id
  */
 export const useAddProject = () => {
@@ -24,10 +28,10 @@ export const useAddProject = () => {
   const origin = useActiveTabOrigin()
 
   return useCallback(
-    async (apiKey: string, pinOrigin = false) => {
+    async (apiKey: string, pinOrigin = false, apiKeyType?: ApiKeyType) => {
       // The store shows the new project before the save ends, so the backfill would look it up too.
       fingerprintRequested.add(apiKey)
-      const projectId = await addProject(apiKey)
+      const projectId = await addProject(apiKey, apiKeyType)
       await updateProject(projectId, await fetchProjectFingerprint(apiKey))
       if (pinOrigin) {
         await setActiveProject(projectId, origin)

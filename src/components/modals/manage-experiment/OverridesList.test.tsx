@@ -78,11 +78,15 @@ describe('overridesList', () => {
     expect(onDeleteOverride).toHaveBeenCalledWith(overridesData.overrides[0])
   })
 
-  it('hides the delete buttons for a read-only key', () => {
+  it('disables the delete and add buttons for a read-only key', () => {
     renderList(false)
 
-    expect(screen.queryByRole('button', { name: 'Delete override' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Add Manual/iu })).not.toBeInTheDocument()
+    const deleteButtons = screen.getAllByRole('button', { name: 'Delete override' })
+    expect(deleteButtons.length).toBeGreaterThan(0)
+    for (const button of deleteButtons) {
+      expect(button).toBeDisabled()
+    }
+    expect(screen.getByRole('button', { name: /Add Manual/iu })).toBeDisabled()
   })
 
   it('shows empty tables before the overrides load', () => {
