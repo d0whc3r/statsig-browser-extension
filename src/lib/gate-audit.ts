@@ -140,7 +140,8 @@ const groupByFingerprint = (gates: readonly FeatureGate[]): Map<string, FeatureG
 const buildTwins = (gates: readonly FeatureGate[]): Map<string, string[]> => {
   const twins = new Map<string, string[]>()
   for (const group of groupByFingerprint(gates).values()) {
-    for (const gate of group.length > 1 ? group : []) {
+    // A gate alone in its group gets an empty list, which reports no twins.
+    for (const gate of group) {
       twins.set(
         gate.id,
         group.filter((other) => other.id !== gate.id).map((other) => other.name),

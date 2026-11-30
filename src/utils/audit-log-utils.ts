@@ -43,18 +43,16 @@ export const getTagColor = (tag: string): BadgeVariant => {
   return 'outline'
 }
 
+// `new Date(string)` never throws; it returns Invalid Date, so no try/catch is needed.
+// The ISO form is a fallback for engines that reject the space-separated form.
 export const getDateFromAuditLog = (date: string, time: string) => {
-  try {
-    const dateTime = new Date(`${date} ${time}`)
-    if (!Number.isNaN(dateTime.getTime())) {
-      return dateTime
-    }
-    const isoDateTime = new Date(`${date}T${time}`)
-    if (!Number.isNaN(isoDateTime.getTime())) {
-      return isoDateTime
-    }
-    return new Date()
-  } catch {
-    return new Date()
+  const dateTime = new Date(`${date} ${time}`)
+  if (!Number.isNaN(dateTime.getTime())) {
+    return dateTime
   }
+  const isoDateTime = new Date(`${date}T${time}`)
+  if (!Number.isNaN(isoDateTime.getTime())) {
+    return isoDateTime
+  }
+  return new Date()
 }
