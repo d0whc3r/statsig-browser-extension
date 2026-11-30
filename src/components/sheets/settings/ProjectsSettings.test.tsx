@@ -145,6 +145,18 @@ describe('projectsSettings component', () => {
     })
   })
 
+  it('shows a save failure and keeps the typed key', async () => {
+    vi.mocked(initialLogin).mockResolvedValue({ data: undefined, error: undefined, success: true })
+    addProjectMock.mockRejectedValue(new Error('Storage failure'))
+
+    const { user } = renderWithProviders(<ProjectsSettings />)
+
+    await user.type(screen.getByLabelText('Statsig Console API Key'), 'console-new{Enter}')
+
+    expect(await screen.findByText('Storage failure')).toBeInTheDocument()
+    expect(screen.getByLabelText('Statsig Console API Key')).toHaveValue('console-new')
+  })
+
   it('surfaces the error returned by Statsig', async () => {
     vi.mocked(initialLogin).mockResolvedValue({ data: undefined, error: 'Invalid key', success: false })
 
@@ -156,6 +168,40 @@ describe('projectsSettings component', () => {
       expect(screen.getByText('Invalid key')).toBeInTheDocument()
     })
     expect(addProjectMock).not.toHaveBeenCalled()
+  })
+
+  it('says the key was rejected when Statsig gives no reason', async () => {
+    vi.mocked(initialLogin).mockResolvedValue({ data: undefined, error: undefined, success: false })
+
+    const { user } = renderWithProviders(<ProjectsSettings />)
+
+    await user.type(screen.getByLabelText('Statsig Console API Key'), 'console-bad{Enter}')
+
+    expect(await screen.findByText('The API key was rejected by Statsig')).toBeInTheDocument()
+    expect(addProjectMock).not.toHaveBeenCalled()
+  })
+
+  it('shows a generic message when the login fails with a value that is not an Error', async () => {
+    vi.mocked(initialLogin).mockRejectedValue('offline')
+
+    const { user } = renderWithProviders(<ProjectsSettings />)
+
+    await user.type(screen.getByLabelText('Statsig Console API Key'), 'console-new{Enter}')
+
+    expect(await screen.findByText('An unknown error occurred')).toBeInTheDocument()
+  })
+
+  it('locks the key input while Statsig checks the key', async () => {
+    vi.mocked(initialLogin).mockReturnValue(new Promise(() => {}))
+
+    const { user } = renderWithProviders(<ProjectsSettings />)
+
+    await user.type(screen.getByLabelText('Statsig Console API Key'), 'console-new{Enter}')
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Statsig Console API Key')).toBeDisabled()
+    })
+    expect(screen.getByRole('button', { name: /Add/iu })).toBeDisabled()
   })
 
   it('activates a project and pins the current site to it', async () => {

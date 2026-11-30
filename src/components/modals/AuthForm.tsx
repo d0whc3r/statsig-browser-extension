@@ -1,7 +1,7 @@
 import type { ControllerRenderProps } from 'react-hook-form'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { ExternalLink, Loader2 } from 'lucide-react'
 import React, { useCallback } from 'react'
 import { useForm } from 'react-hook-form'
@@ -15,7 +15,11 @@ import { initialLogin } from '@/src/handlers/initial-login'
 import { useAddProject } from '@/src/hooks/use-projects'
 
 const authSchema = z.object({
-  apiKey: z.string().min(1, 'Please enter an API key').startsWith('console-', 'API key should start with "console-"'),
+  apiKey: z
+    .string()
+    .trim()
+    .min(1, 'Please enter an API key')
+    .startsWith('console-', 'API key should start with "console-"'),
 })
 
 type AuthFormValues = z.infer<typeof authSchema>
@@ -26,7 +30,6 @@ interface AuthFormProps {
 
 export function AuthForm({ onSuccess }: Readonly<AuthFormProps>) {
   const addProject = useAddProject()
-  const queryClient = useQueryClient()
 
   const form = useForm<AuthFormValues>({
     defaultValues: {
@@ -43,15 +46,16 @@ export function AuthForm({ onSuccess }: Readonly<AuthFormProps>) {
         type: 'manual',
       })
     },
-    onSuccess: (data, variables) => {
+    // The mutation stays pending until the project is saved; a save failure reaches onError.
+    onSuccess: async (data, variables) => {
       if (data.error) {
         form.setError('apiKey', { message: data.error, type: 'manual' })
         return
       }
 
       if (data.success) {
-        void addProject(variables)
-        void queryClient.invalidateQueries()
+        // Saving a new active project already clears the cached project queries.
+        await addProject(variables)
         onSuccess()
       }
     },

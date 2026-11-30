@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const addListener = vi.fn()
 const getValue = vi.fn()
+const RUNTIME_ID = 'extension-id'
+const SELF = { id: RUNTIME_ID }
+const GATES_URL = 'https://statsigapi.net/console/v1/gates'
 
 vi.mock('wxt/utils/define-background', () => ({
   defineBackground: (fn: () => void) => {
@@ -13,6 +16,7 @@ vi.mock('wxt/utils/define-background', () => ({
 vi.mock('wxt/browser', () => ({
   browser: {
     runtime: {
+      id: RUNTIME_ID,
       onMessage: {
         addListener,
       },
@@ -39,7 +43,7 @@ const loadListener = async (): Promise<MessageListener> => {
   return listener
 }
 
-const jsonResponse = (body: unknown, init: Partial<Response> = {}) =>
+const textResponse = (body: string, init: Partial<Response> = {}) =>
   ({
     headers: {
       forEach: (callback: (value: string, key: string) => void) => {
@@ -49,9 +53,17 @@ const jsonResponse = (body: unknown, init: Partial<Response> = {}) =>
     ok: init.ok ?? true,
     status: init.status ?? 200,
     statusText: init.statusText ?? 'OK',
-    text: () => Promise.resolve(typeof body === 'string' ? body : JSON.stringify(body)),
-    url: init.url ?? 'https://statsigapi.net/console/v1/gates',
+    text: () => Promise.resolve(body),
+    url: init.url ?? GATES_URL,
   }) as Response
+
+/** Sends one message to the background listener and resolves with what it answers. */
+const send = async (config: Record<string, unknown>, sender: unknown = SELF) => {
+  const listener = await loadListener()
+  const { promise, resolve } = Promise.withResolvers<unknown>()
+  const keepChannel = listener({ config, type: 'API_REQUEST' }, sender, resolve)
+  return { keepChannel, response: await promise }
+}
 
 describe('background API proxy', () => {
   beforeEach(() => {
@@ -63,115 +75,115 @@ describe('background API proxy', () => {
     const listener = await loadListener()
     const sendResponse = vi.fn()
 
-    expect(listener('ping', {}, sendResponse)).toBeFalsy()
-    expect(listener({ type: 'PING' }, {}, sendResponse)).toBeFalsy()
-    expect(listener({ type: 'API_REQUEST' }, {}, sendResponse)).toBeFalsy()
+    expect(listener('ping', SELF, sendResponse)).toBeFalsy()
+    expect(listener(null, SELF, sendResponse)).toBeFalsy()
+    expect(listener({ type: 'PING' }, SELF, sendResponse)).toBeFalsy()
+    expect(listener({ type: 'API_REQUEST' }, SELF, sendResponse)).toBeFalsy()
+    expect(listener({ config: { url: GATES_URL }, type: 'PING' }, SELF, sendResponse)).toBeFalsy()
     expect(sendResponse).not.toHaveBeenCalled()
   })
 
-  it('injects the stored API key and forwards a JSON response', async () => {
-    getValue.mockResolvedValue('"console-quoted-key"')
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ data: [{ id: 'g1' }] }))
+  it('forwards the request headers and returns the raw response text', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(textResponse('{"data":[{"id":"g1"}]}'))
     vi.stubGlobal('fetch', fetchMock)
 
-    const listener = await loadListener()
-    const sendResponse = vi.fn()
-    const keepChannel = listener(
-      {
-        config: {
-          headers: { Accept: 'application/json' },
-          method: 'GET',
-          url: 'https://statsigapi.net/console/v1/gates',
-        },
-        type: 'API_REQUEST',
-      },
-      {},
-      sendResponse,
-    )
-
-    expect(keepChannel).toBeTruthy()
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalledWith({
-        response: {
-          data: { data: [{ id: 'g1' }] },
-          headers: { 'content-type': 'application/json' },
-          ok: true,
-          status: 200,
-          statusText: 'OK',
-          url: 'https://statsigapi.net/console/v1/gates',
-        },
-        success: true,
-      })
+    const { keepChannel, response } = await send({
+      headers: { Accept: 'application/json', 'STATSIG-API-KEY': 'console-a' },
+      method: 'GET',
+      url: GATES_URL,
     })
 
-    expect(fetchMock).toHaveBeenCalledWith('https://statsigapi.net/console/v1/gates', {
+    expect(keepChannel).toBeTruthy()
+    expect(response).toStrictEqual({
+      buildId: 'test-build',
+      response: {
+        body: '{"data":[{"id":"g1"}]}',
+        headers: { 'content-type': 'application/json' },
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        url: GATES_URL,
+      },
+      success: true,
+    })
+    expect(fetchMock).toHaveBeenCalledWith(GATES_URL, {
       body: undefined,
-      headers: { Accept: 'application/json', 'STATSIG-API-KEY': 'console-quoted-key' },
+      headers: { Accept: 'application/json', 'STATSIG-API-KEY': 'console-a' },
       method: 'GET',
     })
   })
 
-  it.each(['STATSIG-API-KEY', 'statsig-api-key'])('preserves an explicit %s header', async (headerName) => {
-    getValue.mockResolvedValue('console-stored')
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse('not-json'))
+  it('does not attach a stored key to a request that carries none', async () => {
+    // The stored mirror can still hold the previous project's key during a project switch.
+    getValue.mockResolvedValue('console-previous-project')
+    const fetchMock = vi.fn().mockResolvedValue(textResponse('{}'))
     vi.stubGlobal('fetch', fetchMock)
 
-    const listener = await loadListener()
-    const sendResponse = vi.fn()
-    listener(
-      {
-        config: {
-          body: '{"name":"gate"}',
-          headers: { [headerName]: 'console-explicit' },
-          method: 'POST',
-          url: 'https://statsigapi.net/console/v1/gates',
-        },
-        type: 'API_REQUEST',
-      },
-      {},
-      sendResponse,
-    )
+    await send({ headers: { Accept: 'application/json' }, method: 'GET', url: GATES_URL })
 
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledWith(GATES_URL, {
+      body: undefined,
+      headers: { Accept: 'application/json' },
+      method: 'GET',
     })
+  })
 
-    expect(fetchMock).toHaveBeenCalledWith('https://statsigapi.net/console/v1/gates', {
-      body: '{"name":"gate"}',
-      headers: { [headerName]: 'console-explicit' },
-      method: 'POST',
-    })
-    expect(sendResponse).toHaveBeenCalledWith(
-      expect.objectContaining({
-        response: expect.objectContaining({ data: 'not-json' }),
-        success: true,
-      }),
-    )
+  it('keeps a bare JSON string body intact', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(textResponse('"hello"')))
+
+    const { response } = await send({ url: GATES_URL })
+
+    expect(response).toMatchObject({ response: { body: '"hello"' }, success: true })
+  })
+
+  it.each([
+    ['another origin', 'https://attacker.example/console/v1/gates'],
+    ['a look-alike host', 'https://statsigapi.net.attacker.example/console/v1/gates'],
+    ['plain http', 'http://statsigapi.net/console/v1/gates'],
+    ['an invalid url', 'not a url'],
+  ])('refuses to send the key to %s', async (_label, url) => {
+    const fetchMock = vi.fn().mockResolvedValue(textResponse('{}'))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { keepChannel, response } = await send({ headers: { 'STATSIG-API-KEY': 'console-a' }, url })
+
+    expect(keepChannel).toBeFalsy()
+    expect(response).toStrictEqual({ error: 'Request blocked', success: false })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('refuses requests from another extension', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(textResponse('{}'))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { response } = await send({ url: GATES_URL }, { id: 'other-extension' })
+
+    expect(response).toStrictEqual({ error: 'Request blocked', success: false })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('answers with an error when reading the response body fails', async () => {
+    const broken = Object.assign(textResponse(''), { text: () => Promise.reject(new Error('body stream failed')) })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(broken))
+
+    const { response } = await send({ url: GATES_URL })
+
+    expect(response).toStrictEqual({ buildId: 'test-build', error: 'body stream failed', success: false })
   })
 
   it('returns a network error when fetch rejects', async () => {
-    getValue.mockResolvedValue(null)
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
 
-    const listener = await loadListener()
-    const sendResponse = vi.fn()
-    listener({ config: { url: 'https://statsigapi.net/console/v1/gates' }, type: 'API_REQUEST' }, {}, sendResponse)
+    const { response } = await send({ url: GATES_URL })
 
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalledWith({ error: 'offline', success: false })
-    })
+    expect(response).toStrictEqual({ buildId: 'test-build', error: 'offline', success: false })
   })
 
   it('falls back to a generic message when fetch rejects a non-Error', async () => {
-    getValue.mockResolvedValue('')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue('boom'))
 
-    const listener = await loadListener()
-    const sendResponse = vi.fn()
-    listener({ config: { url: 'https://statsigapi.net/console/v1/gates' }, type: 'API_REQUEST' }, {}, sendResponse)
+    const { response } = await send({ url: GATES_URL })
 
-    await vi.waitFor(() => {
-      expect(sendResponse).toHaveBeenCalledWith({ error: 'Network error', success: false })
-    })
+    expect(response).toStrictEqual({ buildId: 'test-build', error: 'Network error', success: false })
   })
 })

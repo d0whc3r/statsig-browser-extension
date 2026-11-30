@@ -28,14 +28,14 @@ interface SettingsState {
 const persist = async (projects: StatsigProject[], activeProjectId: string) => {
   await projectsStorage.setValue(projects)
   await activeProjectIdStorage.setValue(activeProjectId)
-  // Mirror the active key so the background script can authorize requests without resolving projects.
+  // Mirror the active key so other extension pages can tell a finished switch from one in progress.
   await apiKeyStorage.setValue(findProject(projects, activeProjectId)?.apiKey ?? '')
 }
 
 const nextLabel = (projects: StatsigProject[]) => `Project ${projects.length + 1}`
 
-const restoreProjects = (stored: StatsigProject[] | null, legacyApiKey: string) => {
-  if (stored?.length) {
+const restoreProjects = (stored: StatsigProject[], legacyApiKey: string) => {
+  if (stored.length > 0) {
     return stored
   }
   // Migrate the previous single-key setup into the first project.
@@ -92,12 +92,14 @@ const createProjectPersistence = (
           set({ apiKey, isApiKeyLoading: false })
         }
       })
-      .catch((error: unknown) => {
-        console.error('Failed to persist project settings:', error)
-        throw error
-      })
       .finally(() => {
         control.pendingWrites--
+      })
+      .catch(async (error: unknown) => {
+        console.error('Failed to persist project settings:', error)
+        // Show what storage holds now, so a failed write does not leave the credential hidden.
+        await readExternal(true)
+        throw error
       })
     // A failed write must not prevent a later retry, while each caller still receives its failure.
     control.writes = operation.catch(() => {})
@@ -105,17 +107,16 @@ const createProjectPersistence = (
   }
 
   const publishExternal = async (
-    [stored, activeProjectId, mirroredKey]: Awaited<ReturnType<typeof readStoredSettings>>,
+    [projects, activeProjectId, mirroredKey]: Awaited<ReturnType<typeof readStoredSettings>>,
     request: number,
     changing: boolean,
   ) => {
-    const projects = stored ?? []
     const active = findProject(projects, activeProjectId)
     const apiKey = active?.apiKey ?? ''
-    const consistent = (Boolean(active) || projects.length === 0) && apiKey === (mirroredKey ?? '')
+    const consistent = (Boolean(active) || projects.length === 0) && apiKey === mirroredKey
     if (!changing && (get().activeProjectId !== activeProjectId || get().apiKey !== apiKey || !consistent)) {
       await holdCredential()
-      if (request !== control.revision || control.pendingWrites > 0) {
+      if (request !== control.revision) {
         return
       }
     }
@@ -135,7 +136,8 @@ const createProjectPersistence = (
     const cacheReady = changing ? holdCredential() : Promise.resolve()
     try {
       const [snapshot] = await Promise.all([readStoredSettings(), cacheReady])
-      if (request !== control.revision || control.pendingWrites > 0) {
+      // Every local write bumps the revision, so this also drops reads that a write overtook.
+      if (request !== control.revision) {
         return
       }
       await publishExternal(snapshot, request, changing)
@@ -145,10 +147,13 @@ const createProjectPersistence = (
   }
 
   const watchExternal = () => {
+    for (const stop of control.unwatch) {
+      stop()
+    }
     // Changes are reconciled without writes: only a matching stored id/key mirror is usable.
     control.unwatch = [
       projectsStorage.watch((projects) => {
-        const nextKey = findProject(projects ?? [], get().activeProjectId)?.apiKey ?? ''
+        const nextKey = findProject(projects, get().activeProjectId)?.apiKey ?? ''
         void readExternal(nextKey !== get().apiKey)
       }),
       activeProjectIdStorage.watch((activeProjectId) => {
@@ -171,10 +176,6 @@ const createProjectPersistence = (
   }
 
   const initialize = async () => {
-    for (const stop of control.unwatch) {
-      stop()
-    }
-    control.unwatch = []
     const request = control.revision
     try {
       await restore(request)

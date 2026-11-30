@@ -61,6 +61,15 @@ describe('project hooks', () => {
     expect(addProjectMock).toHaveBeenCalledWith('console-a')
     expect(fetchProjectFingerprintMock).toHaveBeenCalledWith('console-a')
     expect(updateProjectMock).toHaveBeenCalledWith('p1', { clientKeys: ['client-a'], gateHashes: [] })
+    expect(setActiveProjectMock).not.toHaveBeenCalled()
+  })
+
+  it('pins the inspected site to a project added for it', async () => {
+    const { result } = await renderInAct(() => renderHook(() => useAddProject()))
+
+    await result.current('console-a', true)
+
+    expect(setActiveProjectMock).toHaveBeenCalledWith('p1', 'https://app.example.com')
   })
 
   it('re-reads the detection data of an existing project', async () => {
@@ -70,6 +79,17 @@ describe('project hooks', () => {
 
     expect(fetchProjectFingerprintMock).toHaveBeenCalledWith('console-b')
     expect(updateProjectMock).toHaveBeenCalledWith('p2', { clientKeys: ['client-a'], gateHashes: [] })
+  })
+
+  it('re-reads through the latest store action', async () => {
+    const { rerender, result } = renderHook(() => useRefreshProject())
+    const nextUpdateProject = vi.fn(async () => {})
+    settingsState.updateProject = nextUpdateProject
+    rerender()
+
+    await result.current('p2', 'console-b')
+
+    expect(nextUpdateProject).toHaveBeenCalledWith('p2', { clientKeys: ['client-a'], gateHashes: [] })
   })
 
   it('pins the current origin when the project is picked manually', async () => {
@@ -121,7 +141,7 @@ describe('useBackfillProjectFingerprints', () => {
   })
 
   it('looks up the identifiers of projects that have none', async () => {
-    settingsState.projects = [project()]
+    settingsState.projects = [project({ apiKey: 'console-backfill', id: 'p-backfill' })]
 
     await renderInAct(() =>
       renderHook(() => {
@@ -130,9 +150,38 @@ describe('useBackfillProjectFingerprints', () => {
     )
 
     await waitFor(() => {
-      expect(updateProjectMock).toHaveBeenCalledWith('p1', { clientKeys: ['client-a'], gateHashes: [] })
+      expect(updateProjectMock).toHaveBeenCalledWith('p-backfill', { clientKeys: ['client-a'], gateHashes: [] })
     })
-    expect(fetchProjectFingerprintMock).toHaveBeenCalledWith('console-a')
+    expect(fetchProjectFingerprintMock).toHaveBeenCalledWith('console-backfill')
+  })
+
+  it('stores a lookup that finds only gate hashes', async () => {
+    fetchProjectFingerprintMock.mockResolvedValue({ clientKeys: [], gateHashes: ['1'] })
+    settingsState.projects = [project({ apiKey: 'console-hashes', id: 'p-hashes' })]
+
+    await renderInAct(() =>
+      renderHook(() => {
+        useBackfillProjectFingerprints()
+      }),
+    )
+
+    await waitFor(() => {
+      expect(updateProjectMock).toHaveBeenCalledWith('p-hashes', { clientKeys: [], gateHashes: ['1'] })
+    })
+  })
+
+  it('looks up a project that appears after the first render', async () => {
+    const { rerender } = await renderInAct(() =>
+      renderHook(() => {
+        useBackfillProjectFingerprints()
+      }),
+    )
+    settingsState.projects = [project({ apiKey: 'console-later', id: 'p-later' })]
+    rerender()
+
+    await waitFor(() => {
+      expect(fetchProjectFingerprintMock).toHaveBeenCalledWith('console-later')
+    })
   })
 
   it('leaves projects that already know their identifiers alone', async () => {
@@ -149,7 +198,7 @@ describe('useBackfillProjectFingerprints', () => {
 
   it('does not store an empty lookup and does not retry it in the same session', async () => {
     fetchProjectFingerprintMock.mockResolvedValue({ clientKeys: [], gateHashes: [] })
-    settingsState.projects = [project()]
+    settingsState.projects = [project({ apiKey: 'console-empty', id: 'p-empty' })]
 
     const { rerender } = await renderInAct(() =>
       renderHook(() => {
@@ -160,9 +209,47 @@ describe('useBackfillProjectFingerprints', () => {
     await waitFor(() => {
       expect(fetchProjectFingerprintMock).toHaveBeenCalledTimes(1)
     })
+    // The store publishes a new list on every change, even when the project stays the same.
+    settingsState.projects = [project({ apiKey: 'console-empty', id: 'p-empty' })]
     rerender()
 
     expect(updateProjectMock).not.toHaveBeenCalled()
     expect(fetchProjectFingerprintMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('adding a project while the backfill runs', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    getActiveTabOriginMock.mockResolvedValue('https://app.example.com')
+    fetchProjectFingerprintMock.mockResolvedValue({ clientKeys: ['client-new'], gateHashes: [] })
+    settingsState.projects = []
+    settingsState.setActiveProject = setActiveProjectMock
+    settingsState.updateProject = updateProjectMock
+  })
+
+  it('looks up the identifiers of the new project only once', async () => {
+    const view: { rerender?: () => void } = {}
+    // Like the store, publish the new project and re-render before the save finishes.
+    settingsState.addProject = async (apiKey: string) => {
+      settingsState.projects = [project({ apiKey, id: 'p-new' })]
+      view.rerender?.()
+      await Promise.resolve()
+      return 'p-new'
+    }
+    const { rerender, result } = await renderInAct(() =>
+      renderHook(() => {
+        useBackfillProjectFingerprints()
+        return useAddProject()
+      }),
+    )
+    view.rerender = rerender
+
+    await result.current('console-new')
+
+    await waitFor(() => {
+      expect(updateProjectMock).toHaveBeenCalledWith('p-new', { clientKeys: ['client-new'], gateHashes: [] })
+    })
+    expect(fetchProjectFingerprintMock.mock.calls).toStrictEqual([['console-new']])
   })
 })
