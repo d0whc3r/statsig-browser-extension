@@ -1,3 +1,13 @@
+# [1.8.0](https://github.com/d0whc3r/statsig-browser-extension/compare/v1.7.3...v1.8.0) (2026-11-30)
+
+### Bug Fixes
+
+- **ci:** bump the release version without npm ([7e8a815](https://github.com/d0whc3r/statsig-browser-extension/commit/7e8a815da0aa1f430e03b2a6ad35c470c74db397))
+
+### Features
+
+- **web:** redesign the site with Hallmark (technical, Console theme) ([3d41adc](https://github.com/d0whc3r/statsig-browser-extension/commit/3d41adceab72dc15df7744f93147d53585930313))
+
 ## [1.7.3](https://github.com/d0whc3r/statsig-browser-extension/compare/v1.7.2...v1.7.3) (2026-10-19)
 
 ### Bug Fixes
