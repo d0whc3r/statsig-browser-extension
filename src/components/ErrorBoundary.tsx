@@ -3,6 +3,7 @@ import type { ErrorInfo, ReactNode } from 'react'
 import React, { Component } from 'react'
 
 import { Button } from '@/src/components/ui/button'
+import { handleApiError } from '@/src/lib/utils'
 
 interface Props {
   children?: ReactNode
@@ -25,7 +26,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Uncaught error:', error, errorInfo)
+    console.error('Uncaught error:', handleApiError(error), errorInfo.componentStack)
   }
 
   private readonly handleReload = () => {
@@ -39,7 +40,9 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center">
           <h2 className="mb-4 text-2xl font-bold text-destructive">Something went wrong</h2>
-          <p className="mb-6 text-muted-foreground">{this.state.error?.message ?? 'An unexpected error occurred.'}</p>
+          <p className="mb-6 text-muted-foreground">
+            {this.state.error ? handleApiError(this.state.error) : 'An unexpected error occurred.'}
+          </p>
           <Button onClick={this.handleReload}>Reload Extension</Button>
         </div>
       )

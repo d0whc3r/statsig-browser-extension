@@ -1,16 +1,16 @@
 import wretch from 'wretch'
 import { browser } from 'wxt/browser'
 
-import { BUILD_ID, devLog } from '@/src/lib/debug'
+import { API_BASE_URL } from '@/src/lib/api-config'
+import { BUILD_ID, devLog, redactConsoleKeys } from '@/src/lib/debug'
+import { NetworkError } from '@/src/lib/utils'
 import { useSettingsStore } from '@/src/store/use-settings-store'
-
-/** @internal Referenced by unit tests; used by the wretch client below. */
-export const API_BASE_URL = 'https://statsigapi.net/console/v1'
 
 interface ExtMessageResponse {
   success: boolean
   buildId?: string
   error?: string
+  networkError?: boolean
   response?: {
     body: string
     headers: HeadersInit
@@ -57,7 +57,8 @@ const logBridgeAnswer = (url: string, method: string | undefined, response: unkn
     backgroundBuild: answer?.buildId,
     bodyType: typeof answer?.response?.body,
     popupBuild: BUILD_ID,
-    received: response,
+    // A 401 body can echo the key.
+    received: redactConsoleKeys(JSON.stringify(response) ?? String(response)),
   })
   if (answer && answer.buildId !== BUILD_ID) {
     devLog('fetch', 'background build differs from popup build: the browser runs an older background', {
@@ -93,7 +94,9 @@ const customFetch = async (url: string, init: RequestInit): Promise<Response> =>
   }
 
   if (!response.success || !response.response) {
-    throw new TypeError(response.error ?? 'Unknown error')
+    throw response.networkError
+      ? new NetworkError(response.error ?? 'Network error')
+      : new TypeError(response.error ?? 'Unknown error')
   }
 
   const { body, headers, status, statusText } = response.response

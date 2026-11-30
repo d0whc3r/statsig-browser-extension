@@ -37,6 +37,18 @@ describe('errorBoundary', () => {
     expect(screen.getByRole('button', { name: /reload extension/iu })).toBeInTheDocument()
   })
 
+  it('logs the error without the Console API key', () => {
+    render(
+      <ErrorBoundary>
+        <Boom message="Invalid key: console-secret-123" />
+      </ErrorBoundary>,
+    )
+
+    expect(console.error).toHaveBeenCalledWith('Uncaught error:', 'Invalid key: console-…', expect.anything())
+    expect(screen.getByText('Invalid key: console-…')).toBeInTheDocument()
+    expect(screen.queryByText(/console-secret-123/u)).not.toBeInTheDocument()
+  })
+
   it('calls location.reload when the user clicks Reload Extension', async () => {
     const reload = vi.fn()
     Object.defineProperty(globalThis, 'location', {

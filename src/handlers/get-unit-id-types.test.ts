@@ -49,6 +49,6 @@ describe('unit ID types handler', () => {
     vi.mocked(fetcher).mockRejectedValue(new Error('Network failed'))
 
     await expect(getUnitIDTypes()).resolves.toStrictEqual(['userID', 'stableID'])
-    expect(errorSpy).toHaveBeenCalledWith('Failed to fetch unit ID types:', expect.any(Error))
+    expect(errorSpy).toHaveBeenCalledWith('Failed to fetch unit ID types:', 'Network failed')
   })
 })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { cn, handleApiError } from './utils'
+import { redactConsoleKeys } from './debug'
+import { NetworkError, cn, handleApiError } from './utils'
 
 describe('shared library helpers', () => {
   it('merges class names with tailwind precedence', () => {
@@ -14,7 +15,7 @@ describe('shared library helpers', () => {
         response: { _data: { message: 'ignored' } },
         status: 401,
       }),
-    ).toBe('Invalid API Key. Please check your settings.')
+    ).toBe('The Console Key is not valid. Check the key, then try again.')
 
     expect(
       handleApiError({
@@ -69,6 +70,56 @@ describe('shared library helpers', () => {
         status: 422,
       }),
     ).toBe('Request failed')
+  })
+
+  it('maps a 401 for a read-only key to the read-only message', () => {
+    expect(
+      handleApiError({
+        message: 'Unauthorized',
+        response: { _data: { message: 'This is a read-only key' } },
+        status: 401,
+      }),
+    ).toBe('Read-only key. Add a key with write access to change overrides.')
+
+    expect(
+      handleApiError({
+        message: 'Unauthorized',
+        response: { _data: { message: 'Read only API key' } },
+        status: 401,
+      }),
+    ).toBe('Read-only key. Add a key with write access to change overrides.')
+  })
+
+  it('lets the status decide when the body is empty or plain text', () => {
+    expect(handleApiError({ message: 'Invalid key: console-abc', response: {}, status: 401 })).toBe(
+      'The Console Key is not valid. Check the key, then try again.',
+    )
+    expect(handleApiError({ message: 'read-only', response: { _data: 'read-only' }, status: 401 })).toBe(
+      'The Console Key is not valid. Check the key, then try again.',
+    )
+    expect(handleApiError({ message: 'Too Many Requests', response: {}, status: 429 })).toBe(
+      'Too many requests to Statsig right now. Wait a few minutes, then try again.',
+    )
+    expect(handleApiError({ message: 'Bad Gateway', response: {}, status: 502 })).toBe(
+      'Server error. Please try again later.',
+    )
+  })
+
+  it('maps a NetworkError to the network message', () => {
+    expect(handleApiError(new NetworkError('Failed to fetch'))).toBe(
+      'Cannot reach Statsig. Check your network connection, then try again.',
+    )
+  })
+
+  it('redacts Console API keys from every message that can come from a response or an Error', () => {
+    expect(redactConsoleKeys('Key: console-AbC_123-xyz and console-two')).toBe('Key: console-… and console-…')
+    expect(
+      handleApiError({ message: 'Conflict', response: { _data: { message: 'Bad key console-abc' } }, status: 409 }),
+    ).toBe('Bad key console-…')
+    expect(handleApiError({ message: 'Key console-abc refused', response: { _data: 'raw' }, status: 422 })).toBe(
+      'Key console-… refused',
+    )
+    expect(handleApiError(new Error('console-abc-def leaked'))).toBe('console-… leaked')
   })
 
   it('returns native error messages and unknown fallbacks', () => {

@@ -1,9 +1,10 @@
 import { beforeEach, vi, describe, expect, it } from 'vitest'
 
-import { handleApiError } from '@/src/lib/utils'
+import { API_BASE_URL } from '@/src/lib/api-config'
+import { NetworkError, handleApiError } from '@/src/lib/utils'
 import { useSettingsStore } from '@/src/store/use-settings-store'
 
-import { API_BASE_URL, api, fetcher, poster } from './fetcher'
+import { api, fetcher, poster } from './fetcher'
 
 const { sendMessageMock } = vi.hoisted(() => ({
   sendMessageMock: vi.fn(),
@@ -128,7 +129,7 @@ describe('custom fetch bridge', () => {
 
     const error = await fetcher('/gates').catch((error_: unknown) => error_)
 
-    expect(handleApiError(error)).toBe('Invalid API Key. Please check your settings.')
+    expect(handleApiError(error)).toBe('The Console Key is not valid. Check the key, then try again.')
   })
 
   it('shows the message the API sends with a validation error', async () => {
@@ -173,6 +174,15 @@ describe('custom fetch bridge', () => {
     sendMessageMock.mockResolvedValue({ error: 'Request blocked', success: false })
 
     await expect(fetcher('/forbidden')).rejects.toThrow('Request blocked')
+  })
+
+  it('throws a NetworkError when the background cannot reach Statsig', async () => {
+    sendMessageMock.mockResolvedValue({ error: 'Failed to fetch', networkError: true, success: false })
+
+    const error = await fetcher('/gates').catch((error_: unknown) => error_)
+
+    expect(error).toBeInstanceOf(NetworkError)
+    expect(handleApiError(error)).toBe('Cannot reach Statsig. Check your network connection, then try again.')
   })
 
   it('handles array response payloads', async () => {

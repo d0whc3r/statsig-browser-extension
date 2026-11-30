@@ -11,13 +11,25 @@ export const devLog = (scope: string, message: string, details?: unknown) => {
   }
 }
 
-/** Flattens an error and its `cause` chain so the console shows what the UI only summarizes. */
+// Statsig's 401 body echoes the key ("... Key: console-xxx"), and wretch uses the raw body as `error.message`.
+const CONSOLE_KEY_PATTERN = /console-[\w-]+/gu
+
+/** Replaces every Console API key in a message, so the message is safe to show or log. */
+export const redactConsoleKeys = (message: string): string => message.replaceAll(CONSOLE_KEY_PATTERN, 'console-…')
+
+/** Flattens an error and its `cause` chain so the console shows what the UI only summarizes. Redacts keys. */
 export const describeError = (error: unknown): unknown[] => {
   const chain: unknown[] = []
   let current: unknown = error
   while (current !== undefined && chain.length < 5) {
     chain.push(
-      current instanceof Error ? { message: current.message, name: current.name, stack: current.stack } : current,
+      current instanceof Error
+        ? {
+            message: redactConsoleKeys(current.message),
+            name: current.name,
+            stack: current.stack === undefined ? undefined : redactConsoleKeys(current.stack),
+          }
+        : current,
     )
     current = current instanceof Error ? current.cause : undefined
   }

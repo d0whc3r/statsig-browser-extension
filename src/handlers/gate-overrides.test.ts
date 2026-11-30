@@ -2,7 +2,7 @@ import { beforeEach, vi, describe, expect, it } from 'vitest'
 
 import type { GateOverride } from '@/src/types/statsig'
 
-import { API_BASE_URL } from '@/src/lib/fetcher'
+import { API_BASE_URL } from '@/src/lib/api-config'
 
 import { deleteGateOverrides, updateGateOverrides } from './gate-overrides'
 

@@ -219,6 +219,7 @@ export default defineConfig({
         allowSeparateTypeImports: true,
       },
     ],
+    'no-eval': 'error',
     'no-inline-comments': 'off',
     'no-magic-numbers': [
       'warn',
@@ -233,6 +234,7 @@ export default defineConfig({
     ],
     'no-named-export': 'allow',
     'no-nested-ternary': 'off',
+    'no-new-func': 'error',
     'no-restricted-globals': [
       'error',
       {
@@ -253,6 +255,7 @@ export default defineConfig({
     'react/rules-of-hooks': 'error',
     'sort-imports': 'off',
     'typescript/no-explicit-any': 'warn',
+    'typescript/no-implied-eval': 'error',
     'typescript/no-non-null-assertion': 'error',
     'typescript/no-unused-vars': 'warn',
     'typescript/prefer-readonly-parameter-types': 'off',

@@ -7,7 +7,7 @@ import { useSettingsStore } from '@/src/store/use-settings-store'
 const bridge = vi.hoisted(() => ({
   listener: undefined as
     | undefined
-    | ((message: unknown, sender: { id: string }, sendResponse: (response: unknown) => void) => boolean),
+    | ((message: unknown, sender: { id: string; url: string }, sendResponse: (response: unknown) => void) => boolean),
 }))
 
 vi.mock('wxt/utils/define-background', () => ({
@@ -21,6 +21,7 @@ vi.mock(import('wxt/browser'), async (importOriginal) => ({
   ...(await importOriginal()),
   browser: {
     runtime: {
+      getURL: (path: string) => `chrome-extension://extension-id${path}`,
       id: 'extension-id',
       onMessage: {
         addListener: (listener: typeof bridge.listener) => {
@@ -29,7 +30,7 @@ vi.mock(import('wxt/browser'), async (importOriginal) => ({
       },
       sendMessage: (message: unknown) =>
         new Promise((resolve) => {
-          bridge.listener?.(message, { id: 'extension-id' }, resolve)
+          bridge.listener?.(message, { id: 'extension-id', url: 'chrome-extension://extension-id/popup.html' }, resolve)
         }),
     },
   } as any,

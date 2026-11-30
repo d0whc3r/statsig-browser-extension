@@ -48,7 +48,7 @@ describe('initialLogin handler', () => {
     expect(result.success).toBeFalsy()
     expect(result.error).toBe('Unauthorized')
     expect(result.data).toBeUndefined()
-    expect(errorSpy).toHaveBeenCalledWith('Failed to login:', error)
+    expect(errorSpy).toHaveBeenCalledWith('Failed to login:', 'Unauthorized')
   })
 
   it('should handle network errors gracefully', async () => {

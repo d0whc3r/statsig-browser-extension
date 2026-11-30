@@ -40,10 +40,11 @@ Technical reference for the extension internals. For setup, commit conventions, 
 
 1. The popup calls the Console API through `src/lib/fetcher.ts`. The fetcher adds the `STATSIG-API-KEY` header from the active project. A request that already has the header keeps it.
 2. The fetcher sends the request to the background as an `API_REQUEST` message.
-3. `entrypoints/background.ts` forwards the request only when the sender is this extension and the URL origin is `https://statsigapi.net`. It blocks all other requests.
-4. The background returns the response body as raw text, with the status and headers. The popup builds a `Response` and parses the body.
+3. `entrypoints/background.ts` forwards the request only when the sender is a page of this extension and `isAllowedApiRequest` in `src/lib/api-config.ts` allows the method and URL. The URL must be `https` on `statsigapi.net` under `/console/v1`. A non-GET call must be on the override write list. The background blocks all other requests.
+4. The background forwards only the `Accept`, `Content-Type`, `STATSIG-API-KEY`, and `STATSIG-API-VERSION` headers, and does not follow redirects. When the stored key type is read-only, it refuses every non-GET call.
+5. The background returns the response body as raw text, with the status and headers. The popup builds a `Response` and parses the body. When the fetch rejects, the answer has `networkError: true`, and the fetcher throws a `NetworkError`.
 
-The background has no storage access and holds no key.
+The background reads only the key type from storage. It holds no key.
 
 ## Page Detection
 

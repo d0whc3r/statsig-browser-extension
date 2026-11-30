@@ -18,7 +18,7 @@ Statsig Browser Extension: a WXT + React 19 popup that inspects and overrides St
 ## Conventions
 
 - oxlint is strict: `maxWarnings: 0`, type-aware. Fix warnings; do not add disable comments without a reason.
-- Console API calls go through `src/lib/fetcher.ts`. The fetcher sets the `STATSIG-API-KEY` header from the active project and sends an `API_REQUEST` message to `entrypoints/background.ts`. The background forwards only to `https://statsigapi.net`, only from the extension, and returns the body as raw text.
+- Console API calls go through `src/lib/fetcher.ts`. The fetcher sets the `STATSIG-API-KEY` header from the active project and sends an `API_REQUEST` message to `entrypoints/background.ts`. The background forwards only calls that `isAllowedApiRequest` (`src/lib/api-config.ts`) allows, only from the extension's own pages, and returns the body as raw text. Add each new non-GET call to `ALLOWED_WRITE_CALLS`.
 - There is no content script. Read the page with `scripting.executeScript` (`src/handlers/get-user-details.ts`). The injected function must be self-contained: no imports or module-level values. Validate page data with zod.
 - Log with `devLog` from `src/lib/debug.ts`. It logs only in development builds. Do not use `console.log`.
 - Use Conventional Commits. semantic-release creates versions and `CHANGELOG.md`; do not edit them by hand.
