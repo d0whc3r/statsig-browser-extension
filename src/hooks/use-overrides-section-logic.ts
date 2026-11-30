@@ -1,82 +1,62 @@
 import { useCallback, useMemo, useState } from 'react'
 
-import type { AnyOverride, ExperimentOverride, Group, UserIDOverride } from '@/src/types/statsig'
+import type { AnyOverride, Experiment, Group, UserIDOverride } from '@/src/types/statsig'
 
 import { useExperiment } from '@/src/hooks/use-experiment'
 import { useExperimentMutations } from '@/src/hooks/use-experiment-mutations'
 import { useOverrides } from '@/src/hooks/use-overrides'
+import { useStableId } from '@/src/hooks/use-stable-id'
 import { useUserDetails } from '@/src/hooks/use-user-details'
-import { useWxtStorage } from '@/src/hooks/use-wxt-storage'
-import { apiKeyTypeStorage } from '@/src/lib/storage'
-import { getDetectedUserId } from '@/src/lib/user-utils'
 import { useUIStore } from '@/src/store/use-ui-store'
 
-import type { OverridesData } from './use-overrides-section-logic.utils'
-
 import {
-  buildAddOverridesPayload,
-  buildDeleteOverridesPayload,
   flagCurrentUserOverrides,
   getDetectedUserOverrides,
+  resolveDetectedId,
 } from './use-overrides-section-logic.utils'
 
 type View = 'form' | 'table'
 
 const EMPTY_GROUPS: Group[] = []
 
-const useOverridesFormState = (
-  onSuccess: () => void,
-  currentItemId: string | undefined,
-  currentData: OverridesData | undefined,
-) => {
-  const { deleteMutation, isPending, updateMutation } = useExperimentMutations({
-    currentItemId: currentItemId ?? '',
+const useOverridesFormState = (onSuccess: () => void, experiment: Experiment | undefined) => {
+  const { deleteMutation, error, isPending, updateMutation } = useExperimentMutations({
     onAddSuccess: onSuccess,
     onDeleteSuccess: onSuccess,
   })
 
   const addOverride = useCallback(
-    (newOverride: UserIDOverride | ExperimentOverride) => {
-      if (!currentItemId || !currentData) {
-        return
+    (override: AnyOverride) => {
+      if (experiment) {
+        updateMutation({ experiment, override })
       }
-
-      updateMutation({
-        experimentId: currentItemId,
-        overrides: buildAddOverridesPayload(currentData, newOverride),
-      })
     },
-    [currentItemId, currentData, updateMutation],
+    [experiment, updateMutation],
   )
 
   const deleteOverride = useCallback(
-    (toRemove: AnyOverride) => {
-      if (!currentItemId || !currentData) {
-        return
+    (override: AnyOverride) => {
+      if (experiment) {
+        deleteMutation({ experiment, override })
       }
-
-      deleteMutation({
-        experimentId: currentItemId,
-        overrides: buildDeleteOverridesPayload(toRemove),
-      })
     },
-    [currentItemId, currentData, deleteMutation],
+    [experiment, deleteMutation],
   )
 
-  return {
-    addOverride,
-    deleteOverride,
-    isPending,
-  }
+  return { addOverride, deleteOverride, error, isPending }
 }
 
 const useDetectedUserOverrides = (rawUserIDOverrides: UserIDOverride[] | undefined, idType: string | undefined) => {
   const { data: detectedUser } = useUserDetails()
-  const detectedUserId = useMemo(() => getDetectedUserId(detectedUser, idType), [detectedUser, idType])
+  const { stableId } = useStableId()
+  const detectedUserId = useMemo(
+    () => resolveDetectedId(detectedUser, idType ?? 'userID', stableId),
+    [detectedUser, idType, stableId],
+  )
 
   const userIDOverrides = useMemo(
-    () => flagCurrentUserOverrides(rawUserIDOverrides, detectedUser),
-    [rawUserIDOverrides, detectedUser],
+    () => flagCurrentUserOverrides(rawUserIDOverrides, detectedUser, stableId),
+    [rawUserIDOverrides, detectedUser, stableId],
   )
 
   const detectedUserOverrides = useMemo(
@@ -104,12 +84,10 @@ const useOverrideData = (currentItemId: string | undefined) => {
     groups: experiment?.groups ?? EMPTY_GROUPS,
     isDetectedUserOverridden: detectedUserOverrides.length > 0,
     overridesData: overridesData ? { ...overridesData, userIDOverrides } : undefined,
-    rawOverrides: overridesData,
   }
 }
 
 export const useOverridesSectionLogic = () => {
-  const [typeApiKey] = useWxtStorage(apiKeyTypeStorage)
   const [view, setView] = useState<View>('table')
   const { currentItemId } = useUIStore((state) => state)
 
@@ -121,16 +99,11 @@ export const useOverridesSectionLogic = () => {
     groups,
     isDetectedUserOverridden,
     overridesData,
-    rawOverrides,
   } = useOverrideData(currentItemId)
 
-  const { addOverride, deleteOverride, isPending } = useOverridesFormState(
-    () => {
-      setView('table')
-    },
-    currentItemId,
-    rawOverrides,
-  )
+  const { addOverride, deleteOverride, error, isPending } = useOverridesFormState(() => {
+    setView('table')
+  }, experiment)
 
   const handleCreateOverrideClick = useCallback(() => {
     setView('form')
@@ -146,6 +119,7 @@ export const useOverridesSectionLogic = () => {
     detectedUser,
     detectedUserId,
     detectedUserOverrides,
+    error,
     experiment,
     groups,
     handleBackClick,
@@ -153,7 +127,6 @@ export const useOverridesSectionLogic = () => {
     isDetectedUserOverridden,
     isPending,
     overridesData,
-    typeApiKey,
     view,
   }
 }

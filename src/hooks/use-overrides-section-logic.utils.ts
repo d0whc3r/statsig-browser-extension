@@ -22,31 +22,6 @@ const removeIdFromScope = (existing: UserIDOverride[], scope: UserIDOverride): U
 }
 
 /**
- * Pure logic for updating User ID overrides.
- * This can be unit tested without React or mocks.
- */
-export const getUpdatedUserIDOverrides = (
-  existing: UserIDOverride[],
-  newOverride: UserIDOverride,
-): UserIDOverride[] => {
-  const [userId] = newOverride.ids
-  // The user can be in one group per environment and unit type, so it leaves its old group first.
-  const filtered = removeIdFromScope(existing, newOverride)
-
-  const existingEntry = filtered.find((item) => item.groupID === newOverride.groupID && isSameScope(item, newOverride))
-
-  if (!existingEntry) {
-    return [...filtered, newOverride]
-  }
-
-  // `removeIdFromScope` copied the entry and removed the user from it, so the push cannot duplicate.
-  if (userId !== undefined) {
-    existingEntry.ids.push(userId)
-  }
-  return filtered
-}
-
-/**
  * Pure logic for deleting an override.
  *
  * @internal Used by unit tests. Production delete talks to the API directly.
@@ -74,51 +49,18 @@ export const getDeletedOverrides = (
   }
 }
 
-/** Builds the full override list to send when the user adds `newOverride`. */
-export const buildAddOverridesPayload = (current: OverridesData, newOverride: AnyOverride): OverridesData => {
-  const overrides = [...(current.overrides ?? [])]
-  const userIDOverrides = [...(current.userIDOverrides ?? [])]
-
-  if ('ids' in newOverride) {
-    return { overrides, userIDOverrides: getUpdatedUserIDOverrides(userIDOverrides, newOverride) }
-  }
-
-  // A gate or segment override replaces the one with the same name and type, whatever its group.
-  return {
-    overrides: [
-      ...overrides.filter((override) => override.name !== newOverride.name || override.type !== newOverride.type),
-      newOverride,
-    ],
-    userIDOverrides,
-  }
-}
-
-/** Builds the delete request body for one override, without UI-only fields such as `isCurrentUser`. */
-export const buildDeleteOverridesPayload = (toRemove: AnyOverride): OverridesData => {
-  if ('ids' in toRemove) {
-    return {
-      overrides: [],
-      userIDOverrides: [
-        {
-          environment: environmentOf(toRemove),
-          groupID: toRemove.groupID,
-          ids: toRemove.ids,
-          unitType: unitTypeOf(toRemove),
-        },
-      ],
-    }
-  }
-
-  return {
-    overrides: [{ groupID: toRemove.groupID, name: toRemove.name, type: toRemove.type }],
-    userIDOverrides: [],
-  }
-}
+/** The ID of the current user for a unit type. For `stableID`, the Stable ID of the page or the typed one wins. */
+export const resolveDetectedId = (detectedUser: StatsigUser | undefined, unitType: string, stableId?: string) =>
+  unitType === 'stableID' && stableId ? stableId : getDetectedUserId(detectedUser, unitType)
 
 /** Flags each override that holds the ID of the detected user for the unit type of that override. */
-export const flagCurrentUserOverrides = (userIDOverrides: UserIDOverride[] = [], detectedUser?: StatsigUser) =>
+export const flagCurrentUserOverrides = (
+  userIDOverrides: UserIDOverride[] = [],
+  detectedUser?: StatsigUser,
+  stableId?: string,
+) =>
   userIDOverrides.map((override) => {
-    const detectedId = getDetectedUserId(detectedUser, unitTypeOf(override))
+    const detectedId = resolveDetectedId(detectedUser, unitTypeOf(override), stableId)
     return { ...override, isCurrentUser: detectedId ? override.ids.includes(detectedId) : false }
   })
 

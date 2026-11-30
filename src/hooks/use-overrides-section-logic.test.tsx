@@ -16,13 +16,14 @@ const state = vi.hoisted(() => ({
   experiment: undefined as unknown,
   onAddSuccess: undefined as undefined | (() => void),
   overrides: undefined as unknown,
+  stableId: undefined as string | undefined,
   updateMutation: vi.fn(),
 }))
 
 vi.mock('@/src/hooks/use-experiment', () => ({ useExperiment: () => ({ data: state.experiment }) }))
 vi.mock('@/src/hooks/use-overrides', () => ({ useOverrides: () => ({ data: state.overrides }) }))
 vi.mock('@/src/hooks/use-user-details', () => ({ useUserDetails: () => ({ data: { userID: 'user_me' } }) }))
-vi.mock('@/src/hooks/use-wxt-storage', () => ({ useWxtStorage: () => ['write-key', vi.fn(), false] }))
+vi.mock('@/src/hooks/use-stable-id', () => ({ useStableId: () => ({ stableId: state.stableId }) }))
 vi.mock('@/src/hooks/use-experiment-mutations', () => ({
   useExperimentMutations: ({ onAddSuccess }: { onAddSuccess: () => void }) => {
     state.onAddSuccess = onAddSuccess
@@ -38,10 +39,11 @@ describe('useOverridesSectionLogic', () => {
     vi.clearAllMocks()
     state.experiment = undefined
     state.overrides = undefined
+    state.stableId = undefined
     useUIStore.setState({ currentItemId: 'exp_1' })
   })
 
-  it('returns empty data and sends nothing before the overrides load', () => {
+  it('returns empty data and sends nothing before the experiment loads', () => {
     const { result } = renderHook(() => useOverridesSectionLogic())
 
     expect(result.current.groups).toStrictEqual([])
@@ -71,17 +73,27 @@ describe('useOverridesSectionLogic', () => {
       result.current.addOverride({ ...gateOverride, groupID: 'group_b' })
     })
     expect(state.updateMutation).toHaveBeenCalledWith({
-      experimentId: 'exp_1',
-      overrides: { overrides: [{ ...gateOverride, groupID: 'group_b' }], userIDOverrides: [userOverride] },
+      experiment: state.experiment,
+      override: { ...gateOverride, groupID: 'group_b' },
     })
 
     act(() => {
-      result.current.deleteOverride(gateOverride)
+      result.current.deleteOverride(userOverride)
     })
-    expect(state.deleteMutation).toHaveBeenCalledWith({
-      experimentId: 'exp_1',
-      overrides: { overrides: [gateOverride], userIDOverrides: [] },
-    })
+    expect(state.deleteMutation).toHaveBeenCalledWith({ experiment: state.experiment, override: userOverride })
+  })
+
+  it('uses the Stable ID as the detected ID of a stableID experiment', () => {
+    state.experiment = makeExperiment({ id: 'exp_1', idType: 'stableID' })
+    state.stableId = 'typed_stable'
+    const stableOverride = makeUserIDOverride({ groupID: 'group_a', ids: ['typed_stable'], unitType: 'stableID' })
+    state.overrides = makeExperimentOverridesResponse({ overrides: [], userIDOverrides: [stableOverride] })
+
+    const { result } = renderHook(() => useOverridesSectionLogic())
+
+    expect(result.current.detectedUserId).toBe('typed_stable')
+    expect(result.current.isDetectedUserOverridden).toBeTruthy()
+    expect(result.current.overridesData?.userIDOverrides[0]?.isCurrentUser).toBeTruthy()
   })
 
   it('opens the form and returns to the table after a successful add', () => {

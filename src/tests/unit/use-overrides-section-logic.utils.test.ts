@@ -3,124 +3,11 @@ import { expect, describe, it } from 'vitest'
 import type { ExperimentOverride, UserIDOverride } from '@/src/types/statsig'
 
 import {
-  buildAddOverridesPayload,
-  buildDeleteOverridesPayload,
   flagCurrentUserOverrides,
   getDeletedOverrides,
   getDetectedUserOverrides,
-  getUpdatedUserIDOverrides,
+  resolveDetectedId,
 } from '../../hooks/use-overrides-section-logic.utils'
-
-function getGroupInEnv(overrides: UserIDOverride[], groupID: string, environment: string): UserIDOverride | undefined {
-  return overrides.find(
-    (override: UserIDOverride) => override.groupID === groupID && override.environment === environment,
-  )
-}
-
-describe('getUpdatedUserIDOverrides logic', () => {
-  const mockExisting: UserIDOverride[] = [
-    {
-      environment: 'production',
-      groupID: 'group_a',
-      ids: ['user_1', 'user_2'],
-      unitType: 'userID',
-    },
-    {
-      environment: 'production',
-      groupID: 'group_b',
-      ids: ['user_3'],
-      unitType: 'userID',
-    },
-    {
-      environment: 'staging',
-      groupID: 'group_a',
-      ids: ['user_4'],
-      unitType: 'userID',
-    },
-  ]
-
-  it('should add a new user to an existing group in the same environment', () => {
-    const newOverride: UserIDOverride = {
-      environment: 'production',
-      groupID: 'group_a',
-      ids: ['user_5'],
-      unitType: 'userID',
-    }
-
-    const updated = getUpdatedUserIDOverrides(mockExisting, newOverride)
-    const productionGroupA = getGroupInEnv(updated, 'group_a', 'production')
-    expect(productionGroupA?.ids).toContain('user_5')
-    expect(productionGroupA?.ids).toHaveLength(3)
-  })
-
-  it('should move a user from one group to another in the same environment', () => {
-    const newOverride: UserIDOverride = {
-      environment: 'production',
-      groupID: 'group_b',
-      ids: ['user_1'], // User 1 is currently in group_a
-      unitType: 'userID',
-    }
-
-    const updated = getUpdatedUserIDOverrides(mockExisting, newOverride)
-
-    const productionGroupA = getGroupInEnv(updated, 'group_a', 'production')
-    const productionGroupB = getGroupInEnv(updated, 'group_b', 'production')
-
-    expect(productionGroupA?.ids).not.toContain('user_1')
-    expect(productionGroupA?.ids).toHaveLength(1)
-    expect(productionGroupB?.ids).toContain('user_1')
-    expect(productionGroupB?.ids).toHaveLength(2)
-  })
-
-  it('should create a new group entry if it does not exist', () => {
-    const newOverride: UserIDOverride = {
-      environment: 'production',
-      groupID: 'group_c',
-      ids: ['user_6'],
-      unitType: 'userID',
-    }
-
-    const updated = getUpdatedUserIDOverrides(mockExisting, newOverride)
-    expect(updated).toHaveLength(4)
-    expect(updated.find((override: UserIDOverride) => override.groupID === 'group_c')).toBeDefined()
-  })
-
-  it('should handle null environments correctly', () => {
-    const existingWithNull: UserIDOverride[] = [
-      {
-        environment: '', // Effectively null/default
-        groupID: 'group_a',
-        ids: ['user_1'],
-        unitType: 'userID',
-      },
-    ]
-
-    const newOverride: UserIDOverride = {
-      environment: '',
-      groupID: 'group_b',
-      ids: ['user_1'],
-      unitType: 'userID',
-    }
-
-    const updated = getUpdatedUserIDOverrides(existingWithNull, newOverride)
-    expect(updated).toHaveLength(1)
-    expect(updated[0].groupID).toBe('group_b')
-    expect(updated[0].ids).toStrictEqual(['user_1'])
-  })
-
-  it('should not affect other environments', () => {
-    const newOverride: UserIDOverride = {
-      environment: 'production',
-      groupID: 'group_b',
-      ids: ['user_4'], // User 4 is in staging group_a
-      unitType: 'userID',
-    }
-
-    const updated = getUpdatedUserIDOverrides(mockExisting, newOverride)
-    const stagingGroupA = getGroupInEnv(updated, 'group_a', 'staging')
-    expect(stagingGroupA?.ids).toContain('user_4')
-  })
-})
 
 describe('getDeletedOverrides logic', () => {
   const mockUserIDOverrides: UserIDOverride[] = [
@@ -169,114 +56,6 @@ describe('getDeletedOverrides logic', () => {
   })
 })
 
-describe('getUpdatedUserIDOverrides scope rules', () => {
-  it('treats a missing environment and unit type as the default scope', () => {
-    const existing: UserIDOverride[] = [{ groupID: 'group_a', ids: ['user_1'] }]
-
-    const updated = getUpdatedUserIDOverrides(existing, {
-      environment: null,
-      groupID: 'group_a',
-      ids: ['user_2'],
-      unitType: 'userID',
-    })
-
-    expect(updated).toStrictEqual([{ groupID: 'group_a', ids: ['user_1', 'user_2'] }])
-  })
-
-  it('keeps the user in a group of another unit type', () => {
-    const existing: UserIDOverride[] = [
-      { environment: 'production', groupID: 'group_a', ids: ['id_1'], unitType: 'stableID' },
-    ]
-
-    const updated = getUpdatedUserIDOverrides(existing, {
-      environment: 'production',
-      groupID: 'group_b',
-      ids: ['id_1'],
-      unitType: 'userID',
-    })
-
-    expect(updated).toStrictEqual([
-      { environment: 'production', groupID: 'group_a', ids: ['id_1'], unitType: 'stableID' },
-      { environment: 'production', groupID: 'group_b', ids: ['id_1'], unitType: 'userID' },
-    ])
-  })
-
-  it('does not add the same user twice to its current group', () => {
-    const existing: UserIDOverride[] = [
-      { environment: 'production', groupID: 'group_a', ids: ['user_1'], unitType: 'userID' },
-    ]
-
-    const updated = getUpdatedUserIDOverrides(existing, { ...existing[0], ids: ['user_1'] })
-
-    expect(updated).toStrictEqual(existing)
-  })
-
-  it('does not change the input array', () => {
-    const existing: UserIDOverride[] = [
-      { environment: 'production', groupID: 'group_a', ids: ['user_1'], unitType: 'userID' },
-    ]
-
-    getUpdatedUserIDOverrides(existing, { ...existing[0], ids: ['user_2'] })
-
-    expect(existing[0].ids).toStrictEqual(['user_1'])
-  })
-})
-
-describe('buildAddOverridesPayload', () => {
-  const current = {
-    overrides: [{ groupID: 'group_1', name: 'gate_1', type: 'gate' as const }],
-    userIDOverrides: [{ environment: 'production', groupID: 'group_a', ids: ['user_1'], unitType: 'userID' }],
-  }
-
-  it('adds a user override and keeps the gate overrides', () => {
-    const payload = buildAddOverridesPayload(current, {
-      environment: 'production',
-      groupID: 'group_b',
-      ids: ['user_2'],
-      unitType: 'userID',
-    })
-
-    expect(payload.overrides).toStrictEqual(current.overrides)
-    expect(payload.userIDOverrides).toHaveLength(2)
-  })
-
-  it('replaces a gate override with the same name and type, whatever its group', () => {
-    const payload = buildAddOverridesPayload(current, { groupID: 'group_2', name: 'gate_1', type: 'gate' })
-
-    expect(payload.overrides).toStrictEqual([{ groupID: 'group_2', name: 'gate_1', type: 'gate' }])
-    expect(payload.userIDOverrides).toStrictEqual(current.userIDOverrides)
-  })
-
-  it('keeps a segment override with the same name as a new gate override', () => {
-    const payload = buildAddOverridesPayload(
-      { ...current, overrides: [{ groupID: 'group_1', name: 'gate_1', type: 'segment' }] },
-      { groupID: 'group_2', name: 'gate_1', type: 'gate' },
-    )
-
-    expect(payload.overrides).toHaveLength(2)
-  })
-})
-
-describe('buildDeleteOverridesPayload', () => {
-  it('sends a user override with the default environment and unit type, without UI fields', () => {
-    const toRemove = { groupID: 'group_a', ids: ['user_1'], isCurrentUser: true }
-
-    expect(buildDeleteOverridesPayload(toRemove)).toStrictEqual({
-      overrides: [],
-      userIDOverrides: [{ environment: null, groupID: 'group_a', ids: ['user_1'], unitType: 'userID' }],
-    })
-  })
-
-  it('sends a gate override with only its group, name, and type', () => {
-    const toRemove = { extra: 'x', groupID: 'group_1', name: 'gate_1', type: 'gate' as const }
-
-    expect(buildDeleteOverridesPayload(toRemove)).toStrictEqual({
-      overrides: [{ groupID: 'group_1', name: 'gate_1', type: 'gate' }],
-      userIDOverrides: [],
-    })
-  })
-})
-
 describe('flagCurrentUserOverrides', () => {
   it('flags overrides that hold the detected ID for their own unit type', () => {
     const flagged = flagCurrentUserOverrides(
@@ -291,6 +70,19 @@ describe('flagCurrentUserOverrides', () => {
     expect(flagged.map((override) => override.isCurrentUser)).toStrictEqual([true, true, false])
   })
 
+  it('uses the Stable ID of the page for stableID overrides', () => {
+    const flagged = flagCurrentUserOverrides(
+      [
+        { groupID: 'group_a', ids: ['typed_stable'], unitType: 'stableID' },
+        { groupID: 'group_b', ids: ['sdk_stable'], unitType: 'stableID' },
+      ],
+      { customIDs: { stableID: 'sdk_stable' } },
+      'typed_stable',
+    )
+
+    expect(flagged.map((override) => override.isCurrentUser)).toStrictEqual([true, false])
+  })
+
   it('flags nothing when no user is detected', () => {
     expect(flagCurrentUserOverrides([{ groupID: 'group_a', ids: ['user_1'] }])).toStrictEqual([
       { groupID: 'group_a', ids: ['user_1'], isCurrentUser: false },
@@ -299,6 +91,16 @@ describe('flagCurrentUserOverrides', () => {
 
   it('returns an empty list while the overrides are not loaded', () => {
     expect(flagCurrentUserOverrides(undefined, { userID: 'user_1' })).toStrictEqual([])
+  })
+})
+
+describe('resolveDetectedId', () => {
+  it('prefers the Stable ID for the stableID unit type only', () => {
+    const user = { customIDs: { stableID: 'sdk_stable' }, userID: 'user_1' }
+
+    expect(resolveDetectedId(user, 'stableID', 'typed_stable')).toBe('typed_stable')
+    expect(resolveDetectedId(user, 'stableID')).toBe('sdk_stable')
+    expect(resolveDetectedId(user, 'userID', 'typed_stable')).toBe('user_1')
   })
 })
 

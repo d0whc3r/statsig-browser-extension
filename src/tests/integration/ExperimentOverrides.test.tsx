@@ -25,6 +25,7 @@ const { mockJson, mockWretch } = vi.hoisted(() => {
     get: vi.fn(),
     headers: vi.fn(),
     json: innerMockJson,
+    patch: vi.fn(),
     post: vi.fn(),
     url: vi.fn(),
   }
@@ -32,6 +33,7 @@ const { mockJson, mockWretch } = vi.hoisted(() => {
   instanceWretch.delete.mockReturnValue(instanceWretch)
   instanceWretch.get.mockReturnValue(instanceWretch)
   instanceWretch.headers.mockReturnValue(instanceWretch)
+  instanceWretch.patch.mockReturnValue(instanceWretch)
   instanceWretch.post.mockReturnValue(instanceWretch)
   instanceWretch.url.mockReturnValue(instanceWretch)
   return { mockJson: innerMockJson, mockWretch: instanceWretch }
@@ -71,7 +73,8 @@ vi.mock('@/src/hooks/use-page-project', () => ({
   usePageProject: () => ({ activeLabel: 'Project 1', hasProjects: true, reason: 'client-key', status: 'matched' }),
 }))
 
-vi.mock(import('@/src/hooks/use-user-details'), () => ({
+vi.mock(import('@/src/hooks/use-user-details'), async (importOriginal) => ({
+  ...(await importOriginal()),
   useUserDetails: () => ({ data: { userID: 'user_123' }, isLoading: false }) as any,
 }))
 
@@ -106,7 +109,20 @@ const mockOverrides = makeExperimentOverridesResponse({
   userIDOverrides: [makeUserIDOverride({ groupID: 'Test', ids: ['user_123'] })],
 })
 
+/** `api.json(body)` chains. A PATCH answers with the IDs it sent, so the engine sees them confirmed. */
+const mockApiWrites = () => {
+  vi.mocked(poster).mockResolvedValue({ data: { success: true } })
+  mockJson.mockImplementation((body) => {
+    if (body) {
+      return mockWretch
+    }
+    const patchBody = mockWretch.patch.mock.lastCall?.[0] as Record<string, unknown> | undefined
+    return Promise.resolve({ data: patchBody ? { ...mockOverrides, ...patchBody } : mockOverrides })
+  })
+}
+
 const setupMocksWithOtherUser = () => {
+  mockApiWrites()
   vi.mocked(fetcher).mockImplementation((url: string) => {
     if (url.includes('/overrides')) {
       return Promise.resolve(
@@ -151,13 +167,52 @@ const setupMocks = () => {
   // Mock poster - also returns wrapped response
   vi.mocked(poster).mockResolvedValue({ data: { success: true } })
 
-  // Smart mock for api.json() - used for DELETE and setting body
-  mockJson.mockImplementation((body) => {
-    if (body) {
-      return mockWretch // Chain
+  mockApiWrites()
+}
+
+const setupLayerMocks = () => {
+  mockApiWrites()
+  vi.mocked(fetcher).mockImplementation((url: string) => {
+    if (url.includes('/layers/layer_1/overrides')) {
+      return Promise.resolve(
+        single({
+          conditionalOverrides: [],
+          idOverrides: [
+            { environment: null, experimentName: 'exp_1', groupName: 'Test', idType: 'userID', ids: ['layer_user'] },
+            { environment: null, experimentName: 'exp_2', groupName: 'Test', idType: 'userID', ids: ['other_exp'] },
+          ],
+        }),
+      )
     }
-    return Promise.resolve({ data: mockOverrides }) // Response for DELETE
+    if (url.includes('/overrides')) {
+      return Promise.resolve(single(mockOverrides))
+    }
+    if (url.includes('/experiments/exp_1')) {
+      return Promise.resolve(single({ ...mockExperiments[0], layerID: 'layer_1' }))
+    }
+    if (url.includes('/experiments?')) {
+      return Promise.resolve(paginated(mockExperiments))
+    }
+    return Promise.resolve(paginated([]))
   })
+  mockJson.mockImplementation((body) =>
+    body
+      ? mockWretch
+      : Promise.resolve({
+          data: {
+            conditionalOverrides: [],
+            idOverrides: [
+              {
+                environment: null,
+                experimentName: 'exp_1',
+                groupName: 'Control',
+                idType: 'userID',
+                ids: ['user_123'],
+              },
+            ],
+          },
+        }),
+  )
 }
 
 const openExperimentOverrides = async (user: { click: (element: Element) => Promise<void> }) => {
@@ -227,21 +282,15 @@ describe('experiment Overrides Flow', () => {
     const saveBtn = screen.getByRole('button', { name: /Add Override to Test/iu })
     await user.click(saveBtn)
 
-    // Verify API call
+    // Verify API call: one PATCH with only the new ID, and no full-set POST
     await waitFor(() => {
-      const overrideMatcher = expect.objectContaining({
-        environment: 'Production',
-        groupID: 'Test',
-        ids: expect.arrayContaining(['new_user_456']) as unknown as string[],
-        unitType: 'userID',
+      expect(mockWretch.patch).toHaveBeenCalledWith({
+        overrides: [],
+        userIDOverrides: [{ environment: 'Production', groupID: 'Test', ids: ['new_user_456'], unitType: 'userID' }],
       })
-      expect(poster).toHaveBeenCalledWith(
-        '/experiments/exp_1/overrides',
-        expect.objectContaining({
-          userIDOverrides: expect.arrayContaining([overrideMatcher]) as unknown as unknown[],
-        }),
-      )
     })
+    expect(mockWretch.url).toHaveBeenCalledWith('/experiments/exp_1/overrides')
+    expect(poster).not.toHaveBeenCalled()
   })
 
   it('should allow creating a new gate override via modal', async () => {
@@ -297,15 +346,13 @@ describe('experiment Overrides Flow', () => {
     await user.click(await screen.findByRole('option', { name: 'Control' }))
     await user.click(screen.getByRole('button', { name: 'Override' }))
 
-    const detectedUserOverride = expect.objectContaining({ groupID: 'Control', ids: ['user_123'], unitType: 'userID' })
     await waitFor(() => {
-      expect(poster).toHaveBeenCalledWith(
-        '/experiments/exp_1/overrides',
-        expect.objectContaining({
-          userIDOverrides: expect.arrayContaining([detectedUserOverride]) as unknown as unknown[],
-        }),
-      )
+      expect(mockWretch.patch).toHaveBeenCalledWith({
+        overrides: [],
+        userIDOverrides: [expect.objectContaining({ groupID: 'Control', ids: ['user_123'], unitType: 'userID' })],
+      })
     })
+    expect(poster).not.toHaveBeenCalled()
   })
 
   it('should allow deleting an override with confirmation', async () => {
@@ -331,10 +378,41 @@ describe('experiment Overrides Flow', () => {
     const confirmBtn = await screen.findByRole('button', { name: /^Delete$/iu })
     await user.click(confirmBtn)
 
-    // Verify DELETE API call
+    // Verify the single-ID DELETE, with no body
     await waitFor(() => {
-      expect(mockWretch.url).toHaveBeenCalledWith('/experiments/exp_1/overrides')
-      expect(mockWretch.delete).toHaveBeenCalledWith()
+      expect(mockWretch.url).toHaveBeenCalledWith(
+        '/experiments/exp_1/overrides/userID/other_user?groupID=Test&unitType=userID&environment=Production',
+      )
     })
+    expect(mockWretch.delete).toHaveBeenCalledWith()
+    expect(mockJson).not.toHaveBeenCalledWith(expect.anything())
+  })
+
+  it('should read and write the ID overrides of an experiment in a layer on the layer', async () => {
+    setupLayerMocks()
+    const { user } = renderWithProviders(<AppContent />)
+
+    await openExperimentOverrides(user)
+
+    // The layer list replaces the experiment ID overrides, and keeps only this experiment.
+    await user.click(await screen.findByText(/Show 1 other overrides/iu))
+    expect(screen.getByText('layer_user')).toBeInTheDocument()
+    expect(screen.queryByText('other_exp')).not.toBeInTheDocument()
+    expect(screen.getByText('gate_1')).toBeInTheDocument()
+
+    await user.click(await screen.findByRole('combobox', { name: 'Select group for detected user' }))
+    await user.click(await screen.findByRole('option', { name: 'Control' }))
+    await user.click(screen.getByRole('button', { name: 'Override' }))
+
+    await waitFor(() => {
+      expect(mockWretch.patch).toHaveBeenCalledWith({
+        conditionalOverrides: [],
+        idOverrides: [
+          { environment: null, experimentName: 'exp_1', groupName: 'Control', idType: 'userID', ids: ['user_123'] },
+        ],
+        op: 'add',
+      })
+    })
+    expect(mockWretch.url).toHaveBeenCalledWith('/layers/layer_1/overrides')
   })
 })

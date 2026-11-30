@@ -13,9 +13,12 @@ export const SharedPageContextCard = memo(function SharedPageContextCard({
   detectedUserId,
   children,
 }: SharedPageContextCardProps) {
+  // A typed Stable ID gives an ID without a Statsig user on the page.
+  const hasUser = Boolean(detectedUser) || detectedUserId !== ''
+
   return (
     <div className="space-y-4">
-      {detectedUser ? (
+      {hasUser ? (
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">Current User:</span>
           <span className="rounded-md bg-muted/50 px-2 py-0.5 font-mono text-sm font-medium text-foreground">
@@ -29,7 +32,7 @@ export const SharedPageContextCard = memo(function SharedPageContextCard({
         </div>
       )}
 
-      {detectedUser && children}
+      {hasUser && children}
     </div>
   )
 })

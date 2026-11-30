@@ -5,15 +5,18 @@ import { renderHookWithProviders } from '@/src/tests/utils/TestUtils'
 
 import { useExperimentMutations } from './use-experiment-mutations'
 
-const { deleteMock, updateMock } = vi.hoisted(() => ({
+const { deleteMock, saveMock } = vi.hoisted(() => ({
   deleteMock: vi.fn(),
-  updateMock: vi.fn(),
+  saveMock: vi.fn(),
 }))
 
-vi.mock('@/src/handlers/experiment-overrides', () => ({
-  deleteExperimentOverrides: deleteMock,
-  updateExperimentOverrides: updateMock,
+vi.mock('@/src/handlers/override-engine', () => ({
+  deleteExperimentOverride: deleteMock,
+  saveExperimentOverride: saveMock,
 }))
+
+const experiment = { id: 'exp_1', layerID: null }
+const override = { environment: 'production', groupID: 'Test', ids: ['user_1'], unitType: 'userID' }
 
 const renderUseMutations = (props: Parameters<typeof useExperimentMutations>[0]) => {
   const rendered = renderHookWithProviders(() => useExperimentMutations(props))
@@ -24,83 +27,54 @@ const renderUseMutations = (props: Parameters<typeof useExperimentMutations>[0])
 describe('useExperimentMutations', () => {
   beforeEach(() => {
     deleteMock.mockReset()
-    updateMock.mockReset()
+    saveMock.mockReset()
   })
 
-  it('invalidates the overrides query and calls onAddSuccess after update', async () => {
-    updateMock.mockResolvedValue({ overrides: [], userIDOverrides: [] })
+  it('saves through the override engine, refreshes the overrides, and calls onAddSuccess', async () => {
+    saveMock.mockResolvedValue(null)
     const onAddSuccess = vi.fn()
-    const { invalidateSpy, result } = renderUseMutations({
-      currentItemId: 'exp_1',
-      onAddSuccess,
-    })
+    const { invalidateSpy, result } = renderUseMutations({ onAddSuccess })
 
     act(() => {
-      result.current.updateMutation({ experimentId: 'exp_1', overrides: { overrides: [], userIDOverrides: [] } })
+      result.current.updateMutation({ experiment, override })
     })
 
     await waitFor(() => {
-      expect(result.current.isPending).toBeFalsy()
+      expect(onAddSuccess).toHaveBeenCalled()
     })
-
-    expect(updateMock).toHaveBeenCalled()
+    expect(saveMock).toHaveBeenCalledWith(experiment, override)
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['overrides', 'exp_1'] })
-    expect(onAddSuccess).toHaveBeenCalled()
   })
 
-  it('invalidates the overrides query and calls onDeleteSuccess after delete', async () => {
-    deleteMock.mockResolvedValue({ overrides: [], userIDOverrides: [] })
+  it('deletes through the override engine, refreshes the overrides, and calls onDeleteSuccess', async () => {
+    deleteMock.mockResolvedValue(null)
     const onDeleteSuccess = vi.fn()
-    const { invalidateSpy, result } = renderUseMutations({
-      currentItemId: 'exp_2',
-      onDeleteSuccess,
-    })
+    const { invalidateSpy, result } = renderUseMutations({ onDeleteSuccess })
 
     act(() => {
-      result.current.deleteMutation({ experimentId: 'exp_2', overrides: {} })
+      result.current.deleteMutation({ experiment, override })
     })
 
     await waitFor(() => {
-      expect(result.current.isPending).toBeFalsy()
+      expect(onDeleteSuccess).toHaveBeenCalled()
     })
-
-    expect(deleteMock).toHaveBeenCalled()
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['overrides', 'exp_2'] })
-    expect(onDeleteSuccess).toHaveBeenCalled()
+    expect(deleteMock).toHaveBeenCalledWith(experiment, override)
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['overrides', 'exp_1'] })
   })
 
-  it('skips invalidation when no currentItemId is provided', async () => {
-    updateMock.mockResolvedValue({ overrides: [], userIDOverrides: [] })
-    const { invalidateSpy, result } = renderUseMutations({ currentItemId: undefined })
+  it('refreshes the overrides and returns the error when a write fails', async () => {
+    saveMock.mockRejectedValue(new Error('Statsig did not confirm the override. Try again.'))
+    const onAddSuccess = vi.fn()
+    const { invalidateSpy, result } = renderUseMutations({ onAddSuccess })
 
     act(() => {
-      result.current.updateMutation({ experimentId: 'exp_x', overrides: { overrides: [], userIDOverrides: [] } })
+      result.current.updateMutation({ experiment, override })
     })
 
     await waitFor(() => {
-      expect(result.current.isPending).toBeFalsy()
+      expect(result.current.error).toBeInstanceOf(Error)
     })
-
-    expect(invalidateSpy).not.toHaveBeenCalled()
-  })
-
-  it('does not throw when no success callback is provided', async () => {
-    updateMock.mockResolvedValue({ overrides: [], userIDOverrides: [] })
-    deleteMock.mockResolvedValue({ overrides: [], userIDOverrides: [] })
-    const { result } = renderUseMutations({ currentItemId: 'exp_3' })
-
-    act(() => {
-      result.current.updateMutation({ experimentId: 'exp_3', overrides: { overrides: [], userIDOverrides: [] } })
-    })
-    act(() => {
-      result.current.deleteMutation({ experimentId: 'exp_3', overrides: {} })
-    })
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBeFalsy()
-    })
-
-    expect(updateMock).toHaveBeenCalled()
-    expect(deleteMock).toHaveBeenCalled()
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['overrides', 'exp_1'] })
+    expect(onAddSuccess).not.toHaveBeenCalled()
   })
 })
