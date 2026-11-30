@@ -1,0 +1,78 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter", sans-serif;
+      color: oklch(0.21 0.03 263.61);
+      background:
+        radial-gradient(ellipse at 15% -10%, oklch(0.91 0.04 265) 0%, transparent 45%),
+        radial-gradient(ellipse at 85% -5%, oklch(0.9 0.04 258) 0%, transparent 40%),
+        radial-gradient(ellipse at 50% 100%, oklch(0.93 0.02 270) 0%, transparent 60%),
+        oklch(0.96 0.01 271.34);
+    }
+    #outro-card {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 30px;
+    }
+    #outro-icon {
+      width: 112px;
+      height: 112px;
+      border-radius: 24px;
+      box-shadow:
+        0 12px 32px -8px rgb(30 50 120 / 0.25),
+        0 0 0 1px oklch(0.89 0.02 259.43);
+    }
+    #outro-name {
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+    #outro-stores {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 28px;
+      border-radius: 999px;
+      background: oklch(0.48 0.2 260.47);
+      color: #ffffff;
+      font-size: 26px;
+      font-weight: 600;
+      box-shadow: 0 0 40px -8px oklch(0.48 0.2 260.47 / 0.45);
+    }
+  </style>
+  <div id="root" data-composition-id="outro" data-width="1280" data-height="800">
+    <div id="outro-card" class="clip" data-start="0" data-duration="3.2" data-track-index="0">
+      <img id="outro-icon" src="assets/extension-icon.svg" alt="" />
+      <div id="outro-name">Statsig Browser Extension</div>
+      <div id="outro-stores">Chrome Web Store · Firefox Add-ons</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#outro-icon",
+      { opacity: 0, scale: 0.6 },
+      { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.4)" },
+      0.05,
+    );
+    tl.fromTo(
+      "#outro-name",
+      { opacity: 0, filter: "blur(8px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" },
+      0.3,
+    );
+    tl.fromTo(
+      "#outro-stores",
+      { opacity: 0, clipPath: "inset(0 50% 0 50% round 999px)" },
+      { opacity: 1, clipPath: "inset(0 0% 0 0% round 999px)", duration: 0.45, ease: "expo.out" },
+      0.5,
+    );
+    window.__timelines["outro"] = tl;
+  </script>
+</template>

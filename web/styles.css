@@ -391,7 +391,8 @@ img {
   z-index: 0;
 }
 
-.hero-visual img {
+.hero-visual img,
+.hero-visual video {
   position: relative;
   z-index: 1;
   border-radius: var(--radius-xl);
@@ -520,7 +521,7 @@ img {
 
 .showcase-item {
   flex: 0 0 auto;
-  width: 320px;
+  width: 400px;
   scroll-snap-align: start;
   border-radius: var(--radius-xl);
   border: 1px solid var(--border);
@@ -539,7 +540,8 @@ img {
   width: 100%;
   display: block;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  aspect-ratio: 4 / 3;
+  height: auto;
+  aspect-ratio: 16 / 10;
   object-fit: cover;
   background: var(--primary-soft);
 }
@@ -805,7 +807,7 @@ img {
   }
 
   .showcase-item {
-    width: 260px;
+    width: 280px;
   }
 
   .cta-section {

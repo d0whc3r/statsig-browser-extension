@@ -82,13 +82,19 @@
               <span class="chip">Audit Logs</span>
               <span class="chip">Overrides</span>
               <span class="chip">User Details</span>
+              <span class="chip">Gate Cleanup</span>
             </div>
           </div>
           <div class="hero-visual">
-            <img
-              src="./statsig_full.png"
-              alt="Statsig Browser Extension — Main Dashboard showing feature gates, experiments, and dynamic configs"
-            />
+            <video
+              src="./media/demo.mp4"
+              poster="./media/01-gates.png"
+              autoplay
+              muted
+              loop
+              playsinline
+              aria-label="Demo: search a feature gate, read its rules, add an override, open an experiment and the audit log"
+            ></video>
           </div>
         </div>
       </section>
@@ -130,16 +136,16 @@
             <div class="feature-icon">📋</div>
             <h3>Audit Logs</h3>
             <p>
-              Session-based activity trail with filtering by user, action type, and time. Track who changed what and
-              when.
+              Read the project audit log from the Statsig Console API. Filter by text and action type to see who changed
+              what and when.
             </p>
           </div>
           <div class="feature-card">
             <div class="feature-icon">👤</div>
             <h3>User Details</h3>
             <p>
-              View the full Statsig user object — UserID, Stable ID, email, country, locale, environment tier, custom
-              properties, and private attributes.
+              View the Statsig user object of the page: UserID, Stable ID, email, country, locale, environment tier,
+              custom properties, and private attributes.
             </p>
           </div>
           <div class="feature-card">
@@ -159,18 +165,17 @@
             </p>
           </div>
           <div class="feature-card">
-            <div class="feature-icon">🌍</div>
-            <h3>Environment Switching</h3>
+            <div class="feature-icon">🧹</div>
+            <h3>Gate Cleanup</h3>
             <p>
-              Toggle between Statsig environments (production, development, staging) directly from the extension UI.
+              Find gates that look safe to remove: always on, always off, no traffic, stale temporary gates, and
+              duplicates.
             </p>
           </div>
           <div class="feature-card">
             <div class="feature-icon">❤️‍🩹</div>
             <h3>Health Checks</h3>
-            <p>
-              Visual health indicators on gates showing SDK evaluation status and pass/fail checklist for each gate.
-            </p>
+            <p>See the Statsig health checks of each gate, with a pass or fail state and overall progress.</p>
           </div>
         </div>
       </section>
@@ -187,20 +192,54 @@
 
         <div class="showcase">
           <div class="showcase-item">
-            <img src="./image-start-resize.jpg" alt="Setup screen — API key configuration" />
-            <div class="showcase-caption">Setup — Enter your Console API Key</div>
+            <img
+              src="./media/01-gates.png"
+              alt="Search, filter, and sort every feature gate on the page"
+              loading="lazy"
+              width="1280"
+              height="800"
+            />
+            <div class="showcase-caption">Feature gates — Search, filter, and sort every feature gate on the page</div>
           </div>
           <div class="showcase-item">
-            <img src="./image1-resize.jpg" alt="Main Dashboard" />
-            <div class="showcase-caption">Main Dashboard — Gates, Experiments, Configs</div>
+            <img
+              src="./media/02-gate-detail.png"
+              alt="Read a gate's rules and conditions"
+              loading="lazy"
+              width="1280"
+              height="800"
+            />
+            <div class="showcase-caption">Gate rules — Read a gate's rules and conditions</div>
           </div>
           <div class="showcase-item">
-            <img src="./image-detail-resize.jpg" alt="Entity detail side sheet" />
-            <div class="showcase-caption">Entity Details — Rules, values, overrides</div>
+            <img
+              src="./media/03-overrides.png"
+              alt="Force a value for yourself, an environment, or a unit"
+              loading="lazy"
+              width="1280"
+              height="800"
+            />
+            <div class="showcase-caption">Overrides — Force a value for yourself, an environment, or a unit</div>
           </div>
           <div class="showcase-item">
-            <img src="./image-audit-resize.jpg" alt="Audit log" />
-            <div class="showcase-caption">Audit Log — Activity trail with filters</div>
+            <img
+              src="./media/04-user-details.png"
+              alt="See the user the Statsig SDK evaluates"
+              loading="lazy"
+              width="1280"
+              height="800"
+            />
+            <div class="showcase-caption">User details — See the user the Statsig SDK evaluates</div>
+          </div>
+          <div class="showcase-item">
+            <img
+              src="./media/05-cleanup.png"
+              alt="Find stale and risky gates before they rot"
+              loading="lazy"
+              width="1280"
+              height="800"
+            />
+            <div class="showcase-caption">Gate cleanup — Find stale and risky gates before they rot</div>
           </div>
         </div>
       </section>

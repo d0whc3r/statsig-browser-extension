@@ -1,0 +1,74 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter", sans-serif;
+      color: oklch(0.21 0.03 263.61);
+      background:
+        radial-gradient(ellipse at 15% -10%, oklch(0.91 0.04 265) 0%, transparent 45%),
+        radial-gradient(ellipse at 85% -5%, oklch(0.9 0.04 258) 0%, transparent 40%),
+        radial-gradient(ellipse at 50% 100%, oklch(0.93 0.02 270) 0%, transparent 60%),
+        oklch(0.96 0.01 271.34);
+    }
+    #intro-card {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 44px;
+    }
+    #intro-logo {
+      width: 295px;
+      height: 50px;
+    }
+    #intro-tagline {
+      max-width: 920px;
+      text-align: center;
+      font-size: 54px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+    #intro-tagline .w {
+      display: inline-block;
+    }
+    #intro-tagline .hl {
+      color: oklch(0.48 0.2 260.47);
+    }
+  </style>
+  <div
+    id="root"
+    data-composition-id="intro"
+    data-width="1280"
+    data-height="800"
+  >
+    <div id="intro-card" class="clip" data-start="0" data-duration="3.4" data-track-index="0">
+      <img id="intro-logo" src="assets/statsig_full.png" alt="Statsig" />
+      <h1 id="intro-tagline">
+        <span class="w">Inspect</span> <span class="w">and</span> <span class="w hl">override</span>
+        <span class="w">Statsig</span> <span class="w">gates</span><br /><span class="w">from</span>
+        <span class="w">your</span> <span class="w">browser</span>
+      </h1>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // The logo is on screen from frame 0 (it is the thumbnail); the tagline builds under it.
+    tl.fromTo(
+      "#intro-tagline .w",
+      { opacity: 0, filter: "blur(6px)" },
+      { opacity: 1, filter: "blur(0px)", duration: 0.13, ease: "power2.out", stagger: 0.067 },
+      0.35,
+    );
+    // Exit: blur swap on one stage; the ground stays.
+    tl.to(
+      "#intro-logo, #intro-tagline",
+      { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" },
+      3.17,
+    );
+    window.__timelines["intro"] = tl;
+  </script>
+</template>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=800" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Site tokens from web/styles.css */
+      :root {
+        --bg: oklch(0.96 0.01 271.34);
+        --text: oklch(0.21 0.03 263.61);
+        --text-muted: oklch(0.45 0.03 264.41);
+        --primary: oklch(0.48 0.2 260.47);
+        --primary-2: oklch(0.56 0.24 260.92);
+        --footage-ground: #f1f5fd;
+        --font-sans: "Inter", sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1280px;
+        height: 800px;
+        overflow: hidden;
+        background: var(--footage-ground);
+        font-family: var(--font-sans);
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="23.7"
+      data-width="1280"
+      data-height="800"
+      data-fps="30"
+    >
+      <div
+        id="intro"
+        data-composition-id="intro"
+        data-composition-src="compositions/intro.html"
+        data-start="0"
+        data-duration="3.4"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1280"
+        data-height="800"
+      ></div>
+      <div
+        id="demo"
+        data-composition-id="demo"
+        data-composition-src="compositions/demo.html"
+        data-start="3.4"
+        data-duration="17.1"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1280"
+        data-height="800"
+      ></div>
+      <div
+        id="outro"
+        data-composition-id="outro"
+        data-composition-src="compositions/outro.html"
+        data-start="20.5"
+        data-duration="3.2"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1280"
+        data-height="800"
+      ></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

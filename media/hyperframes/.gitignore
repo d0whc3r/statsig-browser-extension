@@ -1,0 +1,9 @@
+# HyperFrames caches, snapshots, check reports and render outputs
+.hyperframes/
+node_modules/
+renders/
+*.mp4
+*.webm
+*.webp
+*.gif
+!assets/*.webm

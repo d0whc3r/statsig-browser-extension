@@ -1,0 +1,30 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="gate-detail" data-width="1280" data-height="800">
+    <div id="gate-detail-still" class="st dark clip" data-start="0" data-duration="1" data-track-index="0">
+      <div id="gate-detail-copy" class="st-copy">
+        <img class="st-logo" src="assets/statsig_full.png" alt="Statsig" />
+        <h1 class="st-headline">Read the <em>rules</em> behind any gate</h1>
+        <p class="st-sub">Conditions, pass rates, and rule IDs in one panel.</p>
+      </div>
+      <div id="gate-detail-frame" class="st-frame">
+        <div class="st-bar">
+          <i></i><i></i><i></i>
+          <span class="st-pill"><img src="assets/extension-icon.svg" alt="" />Statsig Browser Extension</span>
+        </div>
+        <img class="st-shot" src="assets/screenshots/gate-detail-dark.png" alt="" />
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#gate-detail-frame", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 0);
+    tl.fromTo("#gate-detail-copy", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 0.05);
+    window.__timelines["gate-detail"] = tl;
+  </script>
+</template>

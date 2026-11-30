@@ -1,0 +1,186 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #f1f5fd;
+      font-family: "Inter", sans-serif;
+    }
+    /* Camera: untimed wrapper; the footage clips inside it carry the timing. */
+    #demo-cam {
+      position: absolute;
+      left: 0;
+      top: -60px;
+      width: 1280px;
+      height: 800px;
+    }
+    #demo-cam video {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1280px;
+      height: 800px;
+      object-fit: contain;
+    }
+    /* Blends the footage's bottom edge into the ground (the footage sits 60 px high). */
+    #demo-fade {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 660px;
+      height: 140px;
+      z-index: 5;
+      background: linear-gradient(to bottom, rgb(241 245 253 / 0), #f1f5fd 75%);
+    }
+    .cap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 668px;
+      height: 52px;
+      display: flex;
+      justify-content: center;
+      z-index: 10;
+    }
+    .cap-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 26px 0 20px;
+      height: 52px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid oklch(0.89 0.02 259.43);
+      box-shadow:
+        0 8px 24px -6px rgb(30 50 120 / 0.18),
+        0 2px 4px rgb(0 0 0 / 0.05);
+      color: oklch(0.21 0.03 263.61);
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .cap-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: oklch(0.48 0.2 260.47);
+    }
+  </style>
+  <div id="root" data-composition-id="demo" data-width="1280" data-height="800">
+    <div id="demo-cam" data-layout-allow-overflow>
+      <!-- raw 1.5–4.5 s at 1.4x: search the gate list, open a gate -->
+      <video
+        id="demo-v1"
+        class="clip"
+        src="assets/demo-raw.webm"
+        muted
+        playsinline
+        data-start="0"
+        data-duration="2.14"
+        data-media-start="1.5"
+        data-playback-rate="1.4"
+        data-track-index="0"
+      ></video>
+      <!-- raw 4.5–12.5 s at 1.15x: details, rules, add an override -->
+      <video
+        id="demo-v2"
+        class="clip"
+        src="assets/demo-raw.webm"
+        muted
+        playsinline
+        data-start="2.14"
+        data-duration="6.96"
+        data-media-start="4.5"
+        data-playback-rate="1.15"
+        data-track-index="0"
+      ></video>
+      <!-- raw 12.5–21.0 s at 1.7x: experiments, groups, overrides -->
+      <video
+        id="demo-v3"
+        class="clip"
+        src="assets/demo-raw.webm"
+        muted
+        playsinline
+        data-start="9.1"
+        data-duration="5"
+        data-media-start="12.5"
+        data-playback-rate="1.7"
+        data-track-index="0"
+      ></video>
+      <!-- raw 21.0–24.0 s at 1x: audit logs -->
+      <video
+        id="demo-v4"
+        class="clip"
+        src="assets/demo-raw.webm"
+        muted
+        playsinline
+        data-start="14.1"
+        data-duration="3"
+        data-media-start="21.0"
+        data-track-index="0"
+      ></video>
+    </div>
+
+    <div id="demo-fade" data-layout-ignore></div>
+
+    <div id="cap-1" class="cap clip" data-start="0.25" data-duration="4.9" data-track-index="1">
+      <span class="cap-pill"><i class="cap-dot"></i>Search gates and read their rules</span>
+    </div>
+    <div id="cap-2" class="cap clip" data-start="5.35" data-duration="3.65" data-track-index="1">
+      <span class="cap-pill"><i class="cap-dot"></i>Override a gate just for yourself</span>
+    </div>
+    <div id="cap-3" class="cap clip" data-start="9.25" data-duration="4.7" data-track-index="1">
+      <span class="cap-pill"><i class="cap-dot"></i>Inspect experiments and their groups</span>
+    </div>
+    <div id="cap-4" class="cap clip" data-start="14.2" data-duration="2.75" data-track-index="1">
+      <span class="cap-pill"><i class="cap-dot"></i>See every change in the audit log</span>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // Footage arrives on the same ground the intro left.
+    tl.fromTo(
+      "#demo-cam",
+      { opacity: 0, scale: 1.03, transformOrigin: "50% 45%" },
+      { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" },
+      0,
+    );
+    // Punch-in on the override form while the override is added, then pull back on the cut.
+    tl.to(
+      "#demo-cam",
+      { scale: 1.12, transformOrigin: "64% 80%", duration: 0.55, ease: "power2.inOut" },
+      6.2,
+    );
+    tl.to("#demo-cam", { scale: 1, duration: 0.45, ease: "power2.inOut" }, 8.6);
+    // Exit toward the end card.
+    tl.to(
+      "#demo-cam",
+      { scale: 0.92, opacity: 0, duration: 0.35, ease: "power3.in" },
+      16.75,
+    );
+
+    // Captions: blur in, hold, blur out.
+    [
+      ["#cap-1", 0.25, 4.9],
+      ["#cap-2", 5.35, 3.65],
+      ["#cap-3", 9.25, 4.7],
+      ["#cap-4", 14.2, 2.75],
+    ].forEach(([sel, start, dur]) => {
+      const pill = sel + " .cap-pill";
+      tl.fromTo(
+        pill,
+        { opacity: 0, y: 10, filter: "blur(6px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.22, ease: "expo.out" },
+        start,
+      );
+      tl.to(
+        pill,
+        { opacity: 0, filter: "blur(6px)", duration: 0.15, ease: "power2.in" },
+        start + dur - 0.18,
+      );
+    });
+    window.__timelines["demo"] = tl;
+  </script>
+</template>

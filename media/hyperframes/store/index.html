@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=800" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <!-- Chrome Web Store screenshots, 1280x800. One scene per still; export each at its midpoint. -->
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1280px;
+        height: 800px;
+        overflow: hidden;
+        background: oklch(0.96 0.01 271.34);
+        font-family: "Inter", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Shared still layout: copy on the left, the popup in a browser-like frame on the right. */
+      .st {
+        position: absolute;
+        inset: 0;
+        color: oklch(0.21 0.03 263.61);
+        background:
+          radial-gradient(ellipse at 15% -10%, oklch(0.91 0.04 265) 0%, transparent 45%),
+          radial-gradient(ellipse at 85% -5%, oklch(0.9 0.04 258) 0%, transparent 40%),
+          radial-gradient(ellipse at 50% 100%, oklch(0.93 0.02 270) 0%, transparent 60%),
+          oklch(0.96 0.01 271.34);
+      }
+      .st.dark {
+        color: oklch(0.97 0.01 264);
+        background:
+          radial-gradient(ellipse at 80% 20%, oklch(0.42 0.16 262 / 0.55) 0%, transparent 55%),
+          radial-gradient(ellipse at 10% 110%, oklch(0.38 0.12 270 / 0.5) 0%, transparent 50%),
+          oklch(0.19 0.03 264);
+      }
+      .st-copy {
+        position: absolute;
+        left: 80px;
+        top: 0;
+        bottom: 0;
+        width: 380px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 22px;
+      }
+      .st-logo {
+        width: 177px;
+        height: 30px;
+        margin-bottom: 14px;
+      }
+      .st.dark .st-logo {
+        filter: brightness(0) invert(1);
+      }
+      .st-headline {
+        font-size: 46px;
+        font-weight: 700;
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+      }
+      .st-headline em {
+        font-style: normal;
+        color: oklch(0.48 0.2 260.47);
+      }
+      .st.dark .st-headline em {
+        color: oklch(0.72 0.14 258);
+      }
+      .st-sub {
+        font-size: 21px;
+        line-height: 1.45;
+        color: oklch(0.45 0.03 264.41);
+      }
+      .st.dark .st-sub {
+        color: oklch(0.8 0.02 264);
+      }
+      .st-frame {
+        position: absolute;
+        left: 488px;
+        top: 106px;
+        width: 720px;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #ffffff;
+        box-shadow:
+          0 0 0 1px oklch(0.85 0.02 260),
+          0 30px 60px -18px rgb(25 40 100 / 0.35),
+          0 12px 24px -12px rgb(25 40 100 / 0.2);
+      }
+      .st.dark .st-frame {
+        background: oklch(0.24 0.02 264);
+        box-shadow:
+          0 0 0 1px oklch(0.36 0.03 264),
+          0 30px 70px -18px rgb(0 0 0 / 0.7),
+          0 0 80px -20px oklch(0.48 0.2 260.47 / 0.45);
+      }
+      .st-bar {
+        height: 48px;
+        display: flex;
+        align-items: center;
+        padding: 0 18px;
+        gap: 8px;
+        background: oklch(0.97 0.005 264);
+        border-bottom: 1px solid oklch(0.9 0.01 262);
+      }
+      .st.dark .st-bar {
+        background: oklch(0.27 0.02 264);
+        border-bottom-color: oklch(0.34 0.02 264);
+      }
+      .st-bar i {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: oklch(0.86 0.01 264);
+      }
+      .st.dark .st-bar i {
+        background: oklch(0.42 0.02 264);
+      }
+      .st-pill {
+        margin: 0 auto;
+        transform: translateX(-26px);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 28px;
+        padding: 0 16px 0 8px;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid oklch(0.9 0.01 262);
+        font-size: 14px;
+        font-weight: 500;
+        color: oklch(0.45 0.03 264.41);
+      }
+      .st.dark .st-pill {
+        background: oklch(0.22 0.02 264);
+        border-color: oklch(0.36 0.02 264);
+        color: oklch(0.8 0.02 264);
+      }
+      .st-pill img {
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+      }
+      .st-shot {
+        display: block;
+        width: 720px;
+        height: 540px;
+        object-fit: cover;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="store"
+      data-start="0"
+      data-duration="5"
+      data-width="1280"
+      data-height="800"
+      data-fps="30"
+    >
+      <div id="gates" data-composition-id="gates" data-composition-src="compositions/gates.html" data-start="0" data-duration="1" data-track-index="0" data-track-kind="graphics" data-width="1280" data-height="800"></div>
+      <div id="gate-detail" data-composition-id="gate-detail" data-composition-src="compositions/gate-detail.html" data-start="1" data-duration="1" data-track-index="0" data-track-kind="graphics" data-width="1280" data-height="800"></div>
+      <div id="overrides" data-composition-id="overrides" data-composition-src="compositions/overrides.html" data-start="2" data-duration="1" data-track-index="0" data-track-kind="graphics" data-width="1280" data-height="800"></div>
+      <div id="user-details" data-composition-id="user-details" data-composition-src="compositions/user-details.html" data-start="3" data-duration="1" data-track-index="0" data-track-kind="graphics" data-width="1280" data-height="800"></div>
+      <div id="cleanup" data-composition-id="cleanup" data-composition-src="compositions/cleanup.html" data-start="4" data-duration="1" data-track-index="0" data-track-kind="graphics" data-width="1280" data-height="800"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["store"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
