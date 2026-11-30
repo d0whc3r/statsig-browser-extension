@@ -34,10 +34,10 @@ const createPayload = ({ targetId, targetType, environment, idType }: CreatePayl
   } else {
     payload.environmentOverrides = [
       {
-        environment: environment!,
+        environment,
         failingIDs: targetType === 'fail' ? [targetId] : [],
         passingIDs: targetType === 'pass' ? [targetId] : [],
-        unitID: idType!,
+        unitID: idType,
       },
     ]
   }
@@ -83,10 +83,10 @@ const updateEnvironmentOverride = ({
 
   if (!envGroup) {
     envGroup = {
-      environment: environment!,
+      environment,
       failingIDs: [],
       passingIDs: [],
-      unitID: idType!,
+      unitID: idType,
     }
     payload.environmentOverrides.push(envGroup)
   }

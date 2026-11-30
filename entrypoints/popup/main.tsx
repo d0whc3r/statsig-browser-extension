@@ -10,7 +10,12 @@ import '@fontsource/inter/latin-600.css'
 
 import { App } from './App'
 
-ReactDOM.createRoot(document.querySelector('#root')!).render(
+const root = document.querySelector('#root')
+if (!root) {
+  throw new Error('Popup root element #root is missing from index.html')
+}
+
+ReactDOM.createRoot(root).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
