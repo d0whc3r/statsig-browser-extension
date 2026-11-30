@@ -105,6 +105,25 @@ describe('useDetectedUser', () => {
     expect(detected().detectedUser).toStrictEqual({ userID: 'after' })
   })
 
+  it('ignores a page read that settles after unmount', async () => {
+    const read = Promise.withResolvers<Awaited<ReturnType<typeof browserMock.scripting.executeScript>>>()
+    browserMock.scripting.executeScript.mockReturnValueOnce(read.promise)
+    const { unmount } = renderHook(() => useDetectedUser())
+    await vi.waitFor(() => {
+      expect(browserMock.scripting.executeScript).toHaveBeenCalled()
+    })
+
+    unmount()
+    await act(async () => {
+      read.resolve([{ result: { context: undefined, user: { userID: 'late' } } }])
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0)
+      })
+    })
+
+    expect(detected().detectedUser).toBeUndefined()
+  })
+
   it('drops the user when the page logged out since the last read', async () => {
     page.current = { user: { userID: 'before' } }
     const { result } = renderHook(() => useDetectedUser())

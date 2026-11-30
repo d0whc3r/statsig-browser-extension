@@ -62,6 +62,13 @@ describe('userDetailsContent', () => {
     expect(screen.getAllByText('stable_42').length).toBeGreaterThan(0)
   })
 
+  it('shows where the Stable ID came from', () => {
+    render(
+      <UserDetailsContent userDetails={{ stableID: 'stable_42' }} stableIdSource="localStorage" onRefetch={vi.fn()} />,
+    )
+    expect(screen.getByText('from localStorage')).toBeInTheDocument()
+  })
+
   it('shows fallbacks when name, userID, and stableID are missing', () => {
     render(<UserDetailsContent userDetails={{ email: 'x@y' }} onRefetch={vi.fn()} />)
     expect(screen.getByText('Anonymous User')).toBeInTheDocument()

@@ -1,11 +1,13 @@
 import { useCallback, useState } from 'react'
 
+import { StableIdFallback } from '@/src/components/sheets/user-details/StableIdFallback'
 import { UserDetailsContent } from '@/src/components/sheets/user-details/UserDetailsContent'
 import { UserDetailsHeader } from '@/src/components/sheets/user-details/UserDetailsHeader'
 import { UserDetailsSkeleton } from '@/src/components/sheets/user-details/UserDetailsSkeleton'
 import { ScrollArea } from '@/src/components/ui/scroll-area'
 import { Sheet, SheetContent } from '@/src/components/ui/sheet'
 import { useDetectedUser } from '@/src/hooks/use-detected-user'
+import { useStableId } from '@/src/hooks/use-stable-id'
 import { useUserDetails } from '@/src/hooks/use-user-details'
 import { useContextStore } from '@/src/store/use-context-store'
 import { useUIStore } from '@/src/store/use-ui-store'
@@ -17,6 +19,7 @@ export function UserDetailsSheet() {
   const { isUserDetailsSheetOpen, setUserDetailsSheetOpen } = useUIStore((state) => state)
   const { data: userDetailsData, isLoading, refetch } = useUserDetails()
   const { retryDetection } = useDetectedUser()
+  const { source: stableIdSource } = useStableId()
   const detectionError = useContextStore((state) => state.detectionError)
   const [isRetrying, setIsRetrying] = useState(false)
   const [lastCheckedAt, setLastCheckedAt] = useState<number>()
@@ -49,12 +52,14 @@ export function UserDetailsSheet() {
             ) : (
               <UserDetailsContent
                 userDetails={userDetails}
+                stableIdSource={stableIdSource}
                 onRefetch={handleRefetch}
                 error={detectionError}
                 isRetrying={isRetrying}
                 lastCheckedAt={lastCheckedAt}
               />
             )}
+            <StableIdFallback />
           </div>
         </ScrollArea>
       </SheetContent>

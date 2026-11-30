@@ -36,6 +36,7 @@ describe('getUserDetailsFromPage', () => {
     const result = getUserDetailsFromPage()
     expect(result).toStrictEqual({
       context: undefined,
+      stableId: { source: 'sdk', value: 'stable_42' },
       user: { ...user, stableID: 'stable_42' },
     })
   })
@@ -58,6 +59,7 @@ describe('getUserDetailsFromPage', () => {
 
     expect(getUserDetailsFromPage()).toStrictEqual({
       context: undefined,
+      stableId: { source: 'sdk', value: 'stable_identity' },
       user: { stableID: 'stable_identity', userID: 'u_3' },
     })
   })
@@ -104,6 +106,7 @@ describe('getUserDetailsFromPage', () => {
     expect(getUserDetailsFromPage()).toStrictEqual({
       context: undefined,
       keys: { gateHashes: [], hashedSdkKeys: [], sdkKeys: ['client-1'] },
+      stableId: { source: 'sdk', value: 'react_stable' },
       user: { stableID: 'react_stable', userID: 'u_react' },
     })
   })
@@ -138,6 +141,7 @@ describe('getUserDetailsFromPage', () => {
 
     expect(getUserDetailsFromPage()).toStrictEqual({
       context: undefined,
+      stableId: { source: 'sdk', value: 'only_stable' },
       user: { stableID: 'only_stable' },
     })
   })
@@ -305,5 +309,130 @@ describe('getUserDetailsFromPage key detection', () => {
     win.statsig = { _user: { userID: 'u_1' } }
 
     expect(getUserDetailsFromPage()?.keys?.hashedSdkKeys).toStrictEqual(['777'])
+  })
+})
+
+describe('getUserDetailsFromPage Stable ID', () => {
+  afterEach(() => {
+    cleanup()
+    globalThis.localStorage.clear()
+  })
+
+  it('reports an SDK Stable ID with its source and ignores localStorage', () => {
+    globalThis.localStorage.setItem('statsig.stable_id.123', JSON.stringify('stored_stable'))
+    win.statsig = { _user: { userID: 'u_1' }, getStableID: () => ' sdk_stable ' }
+
+    const result = getUserDetailsFromPage()
+
+    expect(result?.stableId).toStrictEqual({ source: 'sdk', value: 'sdk_stable' })
+    expect(result?.user).toStrictEqual({ stableID: 'sdk_stable', userID: 'u_1' })
+  })
+
+  it('falls back to a JSON string in localStorage when the SDK has no Stable ID', () => {
+    globalThis.localStorage.setItem('statsig.stable_id.123', JSON.stringify('stored_stable'))
+    win.statsig = { _user: { userID: 'u_1' }, getStableID: () => '' }
+
+    const result = getUserDetailsFromPage()
+
+    expect(result?.stableId).toStrictEqual({ source: 'localStorage', value: 'stored_stable' })
+    expect(result?.user).toStrictEqual({ stableID: 'stored_stable', userID: 'u_1' })
+  })
+
+  it('uses a raw stored value that is not JSON', () => {
+    globalThis.localStorage.setItem('statsig.stable_id.9', 'raw-stable')
+    win.statsig = { _user: { userID: 'u_1' } }
+
+    expect(getUserDetailsFromPage()?.stableId).toStrictEqual({ source: 'localStorage', value: 'raw-stable' })
+  })
+
+  it('reads the stored Stable ID on a page without an SDK instance', () => {
+    globalThis.localStorage.setItem('statsig.stable_id.1', JSON.stringify('stored_only'))
+
+    expect(getUserDetailsFromPage()).toStrictEqual({
+      stableId: { source: 'localStorage', value: 'stored_only' },
+      user: { stableID: 'stored_only' },
+    })
+  })
+
+  it('skips malformed stored values and keeps reading the next keys', () => {
+    globalThis.localStorage.setItem('statsig.stable_id.1', JSON.stringify({ id: 'object' }))
+    globalThis.localStorage.setItem('statsig.stable_id.2', JSON.stringify('   '))
+    globalThis.localStorage.setItem('statsig.stable_id.3', '42')
+    globalThis.localStorage.setItem('statsig.stable_id.4', JSON.stringify('good_stable'))
+    globalThis.localStorage.setItem('other.stable_id.5', JSON.stringify('unrelated'))
+
+    expect(getUserDetailsFromPage()?.stableId).toStrictEqual({ source: 'localStorage', value: 'good_stable' })
+  })
+
+  it('returns null when only malformed values are stored', () => {
+    globalThis.localStorage.setItem('statsig.stable_id.1', 'null')
+
+    expect(getUserDetailsFromPage()).toBeNull()
+  })
+
+  it('keeps the SDK result when localStorage is blocked', () => {
+    vi.spyOn(Storage.prototype, 'key').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    win.statsig = { _user: { userID: 'u_1' } }
+
+    const result = getUserDetailsFromPage()
+
+    expect(result?.user).toStrictEqual({ userID: 'u_1' })
+    expect(result?.stableId).toBeUndefined()
+  })
+
+  it('keeps the Stable ID when another accessor throws', () => {
+    win.statsig = {
+      _user: { userID: 'u_1' },
+      getContext: () => {
+        throw new Error('context boom')
+      },
+      getStableID: () => {
+        throw new Error('stable boom')
+      },
+      identity: { stableID: 'identity_stable', user: { userID: 'ignored' } },
+    }
+
+    expect(getUserDetailsFromPage()).toStrictEqual({
+      context: undefined,
+      stableId: { source: 'sdk', value: 'identity_stable' },
+      user: { stableID: 'identity_stable', userID: 'u_1' },
+    })
+  })
+
+  it('keeps the Stable ID when getCurrentUser throws', () => {
+    win.__STATSIG__ = {
+      instances: {
+        'client-1': {
+          _stableID: 'kept_stable',
+          getCurrentUser: () => {
+            throw new Error('user boom')
+          },
+        },
+      },
+    }
+
+    const result = getUserDetailsFromPage()
+
+    expect(result?.user).toStrictEqual({ stableID: 'kept_stable' })
+    expect(result?.stableId).toStrictEqual({ source: 'sdk', value: 'kept_stable' })
+  })
+
+  it('reads the environment tier from the SDK options', () => {
+    win.statsig = {
+      _user: { userID: 'u_1' },
+      getContext: () => ({ options: { environment: { tier: 'staging' } } }),
+    }
+
+    expect(getUserDetailsFromPage()?.environmentTier).toBe('staging')
+  })
+
+  it('leaves the tier out when the SDK reports none or a malformed one', () => {
+    win.statsig = { _user: { userID: 'u_1' }, getContext: () => ({ options: { environment: { tier: 7 } } }) }
+    expect(getUserDetailsFromPage()).not.toHaveProperty('environmentTier')
+
+    win.statsig = { _user: { userID: 'u_1' }, getContext: () => ({ options: {} }) }
+    expect(getUserDetailsFromPage()).not.toHaveProperty('environmentTier')
   })
 })

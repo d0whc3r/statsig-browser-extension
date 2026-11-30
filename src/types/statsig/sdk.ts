@@ -30,3 +30,9 @@ export interface WindowWithStatsig extends Window {
     firstInterface?: StatsigInstance | (() => StatsigInstance)
   }
 }
+
+/** A Stable ID read from the page, and where the page reader found it. */
+export interface PageStableId {
+  source: 'localStorage' | 'sdk'
+  value: string
+}

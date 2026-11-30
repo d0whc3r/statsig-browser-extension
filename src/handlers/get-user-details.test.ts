@@ -60,6 +60,30 @@ describe('user details handler', () => {
     await expect(getUserDetails(4)).resolves.toStrictEqual({ user: { userID: 'u1' } })
   })
 
+  it('keeps a valid Stable ID and tier, trimmed', async () => {
+    executeScriptMock.mockResolvedValue([
+      {
+        result: { environmentTier: 'staging', stableId: { source: 'localStorage', value: ' s1 ' }, user: {} },
+      },
+    ])
+
+    await expect(getUserDetails(4)).resolves.toStrictEqual({
+      environmentTier: 'staging',
+      stableId: { source: 'localStorage', value: 's1' },
+      user: {},
+    })
+  })
+
+  it.each([
+    ['an unknown source', { source: 'cookie', value: 's1' }],
+    ['a blank value', { source: 'sdk', value: '  ' }],
+    ['a value that is not a string', { source: 'sdk', value: 42 }],
+  ])('drops a Stable ID with %s but keeps the user', async (_label, stableId) => {
+    executeScriptMock.mockResolvedValue([{ result: { environmentTier: '', stableId, user: { userID: 'u1' } } }])
+
+    await expect(getUserDetails(4)).resolves.toStrictEqual({ user: { userID: 'u1' } })
+  })
+
   it.each([
     ['no result', [{ result: undefined }]],
     ['no frame', []],

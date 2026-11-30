@@ -2,19 +2,30 @@
  * declared inside it and the usual size and scoping rules cannot apply. */
 // oxlint-disable no-inner-declarations, max-statements, max-lines-per-function, unicorn/consistent-function-scoping
 import type { DetectedStatsigKeys } from '../lib/projects'
-import type { StatsigInstance, WindowWithStatsig } from '../types/statsig'
+import type { PageStableId, StatsigInstance, WindowWithStatsig } from '../types/statsig'
+
+/** What the page reader returns. A page with only a stored Stable ID has no context, keys, or tier. */
+interface PageReadResult {
+  user: Record<string, unknown>
+  context?: Record<string, unknown>
+  keys?: DetectedStatsigKeys
+  stableId?: PageStableId
+  environmentTier?: string
+}
 
 /**
  * Reads the Statsig state of the page. Injected verbatim by `scripting.executeScript`, which
  * serializes this function on its own: every helper it uses has to live inside it, imports and
  * module-level values are not available in the page.
  */
-export const getUserDetailsFromPage = () => {
+export const getUserDetailsFromPage = (): PageReadResult | null => {
   try {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const win = globalThis as unknown as WindowWithStatsig
     const CLIENT_KEY_PREFIX = 'client-'
     const CACHED_EVALUATIONS_PREFIX = 'statsig.cached.evaluations.'
+    // The key ends with a hash of the SDK key, so only the prefix is matched.
+    const STABLE_ID_PREFIX = 'statsig.stable_id.'
 
     function isRecord(value: unknown): value is Record<string, unknown> {
       return typeof value === 'object' && value !== null
@@ -129,44 +140,91 @@ export const getUserDetailsFromPage = () => {
       return null
     }
 
+    /** Runs one SDK read. A throwing accessor counts as "nothing found", so it cannot lose the whole result. */
+    function attempt<T>(read: () => T): T | undefined {
+      try {
+        return read()
+      } catch {
+        return undefined
+      }
+    }
+
+    /** A usable ID is a string that is not blank. The trimmed value is the ID. */
+    function toUsableStableID(value: unknown) {
+      const trimmed = typeof value === 'string' ? value.trim() : ''
+      return trimmed === '' ? null : trimmed
+    }
+
     function getStableID(instance: StatsigInstance) {
-      // 1. Try instance.getStableID()
-      if (typeof instance.getStableID === 'function') {
-        const sid = instance.getStableID()
-        if (sid) {
-          return sid
-        }
-      }
+      const reads: (() => unknown)[] = [
+        () => (typeof instance.getStableID === 'function' ? instance.getStableID() : undefined),
+        () => (typeof instance.getContext === 'function' ? instance.getContext()?.stableID : undefined),
+        // React SDK pages keep the context on the first instance
+        () => {
+          const firstInstance = win.__STATSIG__?.firstInstance
+          return typeof firstInstance?.getContext === 'function' ? firstInstance.getContext()?.stableID : undefined
+        },
+        () => instance._stableID,
+        () => instance.identity?.stableID,
+      ]
 
-      // 2. Try instance.getContext().stableID
-      if (typeof instance.getContext === 'function') {
-        const ctx = instance.getContext()
-        if (ctx?.stableID) {
-          return ctx.stableID
+      for (const read of reads) {
+        const stableID = toUsableStableID(attempt(read))
+        if (stableID) {
+          return stableID
         }
-      }
-
-      // 3. Fallback: window.__STATSIG__.firstInstance.getContext()
-      // This is specifically requested by the user for React SDK scenarios
-      if (win.__STATSIG__?.firstInstance) {
-        const { firstInstance } = win.__STATSIG__
-        if (typeof firstInstance.getContext === 'function') {
-          const ctx = firstInstance.getContext()
-          if (ctx?.stableID) {
-            return ctx.stableID
-          }
-        }
-      }
-
-      // 4. Fallback: instance properties
-      if (instance._stableID) {
-        return instance._stableID
-      }
-      if (instance.identity?.stableID) {
-        return instance.identity.stableID
       }
 
       return null
+    }
+
+    /** The JS SDK stores the ID as a JSON string. A value that is not JSON is used as it is. */
+    function parseStoredStableID(raw: string | null) {
+      if (raw === null) {
+        return null
+      }
+      let parsed: unknown = raw
+      try {
+        parsed = JSON.parse(raw)
+      } catch {
+        // Not JSON: use the raw value
+      }
+      return toUsableStableID(parsed)
+    }
+
+    /** The first `statsig.stable_id.*` key, in index order, that holds a usable value. */
+    function readStoredStableID() {
+      try {
+        for (let index = 0; index < globalThis.localStorage.length; index++) {
+          const key = globalThis.localStorage.key(index)
+          if (key?.startsWith(STABLE_ID_PREFIX)) {
+            const value = parseStoredStableID(globalThis.localStorage.getItem(key))
+            if (value) {
+              return value
+            }
+          }
+        }
+      } catch {
+        // Storage blocked or sandboxed: there is no stored Stable ID
+      }
+      return null
+    }
+
+    /** The SDK comes first. localStorage is read only when the SDK gives no ID. */
+    function findStableID(instance: StatsigInstance | null): PageStableId | undefined {
+      const sdkStableID = instance ? getStableID(instance) : null
+      if (sdkStableID) {
+        return { source: 'sdk', value: sdkStableID }
+      }
+      const storedStableID = readStoredStableID()
+      return storedStableID ? { source: 'localStorage', value: storedStableID } : undefined
+    }
+
+    function readEnvironmentTier(context: Record<string, unknown> | undefined) {
+      const options = isRecord(context) ? context.options : undefined
+      const environment = isRecord(options) ? options.environment : undefined
+      const tier = isRecord(environment) ? environment.tier : undefined
+      return typeof tier === 'string' && tier !== '' ? tier : undefined
     }
 
     function getStatsigInstance() {
@@ -204,24 +262,29 @@ export const getUserDetailsFromPage = () => {
       return null
     }
 
-    const instance = getStatsigInstance()
+    const instance = attempt(getStatsigInstance) ?? null
+    const stableId = findStableID(instance)
+
     if (!instance) {
-      return null
+      // The SDK may not run yet, or ran on an earlier visit, but its stored ID is still the user's.
+      return stableId ? { stableId, user: { stableID: stableId.value } } : null
     }
 
-    const user = getUser(instance) ?? {}
-    const stableID = getStableID(instance)
-
-    if (stableID) {
-      user.stableID = stableID
+    const user = attempt(() => getUser(instance)) ?? {}
+    if (stableId) {
+      user.stableID = stableId.value
     }
 
-    const context = typeof instance.getContext === 'function' ? instance.getContext() : undefined
-    const keys = collectKeys(context)
+    // Each read drops only its own field when it throws, so the Stable ID found above is kept.
+    const context = attempt(() => (typeof instance.getContext === 'function' ? instance.getContext() : undefined))
+    const keys = attempt(() => collectKeys(context))
+    const environmentTier = readEnvironmentTier(context)
 
     return {
       context,
+      ...(environmentTier && { environmentTier }),
       ...(keys && { keys }),
+      ...(stableId && { stableId }),
       user,
     }
   } catch {

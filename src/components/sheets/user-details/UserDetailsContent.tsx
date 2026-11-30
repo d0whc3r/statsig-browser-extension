@@ -3,8 +3,10 @@ import type { LucideIcon } from 'lucide-react'
 import { Database, Globe, Lock, Mail, MapPin, Monitor, Network, User } from 'lucide-react'
 import { memo } from 'react'
 
+import type { StableIdSource } from '@/src/hooks/use-stable-id'
 import type { StatsigUser } from '@/src/types/statsig'
 
+import { STABLE_ID_SOURCE_LABELS } from '@/src/components/sheets/user-details/StableIdFallback'
 import { UserEmptyState } from '@/src/components/sheets/user-details/UserEmptyState'
 import { Badge } from '@/src/components/ui/badge'
 import { Card } from '@/src/components/ui/card'
@@ -14,6 +16,7 @@ import { cn } from '@/src/lib/utils'
 
 interface UserDetailsContentProps {
   userDetails: StatsigUser | null | undefined
+  stableIdSource?: StableIdSource
   onRefetch: () => void
   error?: string | null
   isRetrying?: boolean
@@ -28,7 +31,13 @@ const toDisplayValue = (value: unknown): string => {
   return serialized ?? ''
 }
 
-const UserHeader = memo(function UserHeader({ userDetails }: { userDetails: StatsigUser }) {
+const UserHeader = memo(function UserHeader({
+  userDetails,
+  stableIdSource,
+}: {
+  userDetails: StatsigUser
+  stableIdSource?: StableIdSource
+}) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-start gap-4">
@@ -64,14 +73,21 @@ const UserHeader = memo(function UserHeader({ userDetails }: { userDetails: Stat
               <Lock className="h-3.5 w-3.5 shrink-0" />
               <span className="w-16 text-xs font-medium tracking-wider uppercase">Stable ID</span>
               {userDetails.stableID ? (
-                <CopyableText
-                  value={userDetails.stableID}
-                  copyLabel="Copy"
-                  containerClassName="w-full gap-2"
-                  valueClassName="text-sm font-mono break-all text-foreground"
-                  buttonClassName="text-muted-foreground"
-                  hideButtonUntilHover
-                />
+                <>
+                  <CopyableText
+                    value={userDetails.stableID}
+                    copyLabel="Copy"
+                    containerClassName="w-full gap-2"
+                    valueClassName="text-sm font-mono break-all text-foreground"
+                    buttonClassName="text-muted-foreground"
+                    hideButtonUntilHover
+                  />
+                  {stableIdSource && (
+                    <span className="shrink-0 text-xs whitespace-nowrap">
+                      {STABLE_ID_SOURCE_LABELS[stableIdSource]}
+                    </span>
+                  )}
+                </>
               ) : (
                 <span className="font-mono text-muted-foreground/50">No Stable ID</span>
               )}
@@ -205,6 +221,7 @@ UserAdditionalProperties.displayName = 'UserAdditionalProperties'
 
 export const UserDetailsContent = memo(function UserDetailsContent({
   userDetails,
+  stableIdSource,
   onRefetch,
   error,
   isRetrying,
@@ -216,7 +233,7 @@ export const UserDetailsContent = memo(function UserDetailsContent({
 
   return (
     <div className="space-y-8 pb-8">
-      <UserHeader userDetails={userDetails} />
+      <UserHeader userDetails={userDetails} stableIdSource={stableIdSource} />
 
       <div className="space-y-6">
         <UserOverview userDetails={userDetails} />
