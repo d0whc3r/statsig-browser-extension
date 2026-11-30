@@ -161,11 +161,17 @@ const setupMocks = () => {
 }
 
 const openExperimentOverrides = async (user: { click: (element: Element) => Promise<void> }) => {
-  await waitFor(() => expect(screen.getByRole('tab', { name: /Experiments/iu })).toBeInTheDocument())
+  await waitFor(() => {
+    expect(screen.getByRole('tab', { name: /Experiments/iu })).toBeInTheDocument()
+  })
   await user.click(screen.getByRole('tab', { name: /Experiments/iu }))
-  await waitFor(() => expect(screen.getByText('Test Experiment 1')).toBeInTheDocument())
+  await waitFor(() => {
+    expect(screen.getByText('Test Experiment 1')).toBeInTheDocument()
+  })
   await user.click(screen.getByText('Test Experiment 1').closest('tr')!)
-  await waitFor(() => expect(screen.getByRole('tab', { name: /Overrides/iu })).toBeInTheDocument())
+  await waitFor(() => {
+    expect(screen.getByRole('tab', { name: /Overrides/iu })).toBeInTheDocument()
+  })
   await user.click(screen.getByRole('tab', { name: /Overrides/iu }))
 }
 
@@ -275,6 +281,28 @@ describe('experiment Overrides Flow', () => {
         '/experiments/exp_1/overrides',
         expect.objectContaining({
           overrides: expect.arrayContaining([overrideMatcher]),
+        }),
+      )
+    })
+  })
+
+  it('should override the detected user into the group picked on the page context card', async () => {
+    setupMocksWithOtherUser()
+    vi.mocked(poster).mockResolvedValue({ data: { success: true } })
+    const { user } = renderWithProviders(<AppContent />)
+
+    await openExperimentOverrides(user)
+
+    await user.click(await screen.findByRole('combobox', { name: 'Select group for detected user' }))
+    await user.click(await screen.findByRole('option', { name: 'Control' }))
+    await user.click(screen.getByRole('button', { name: 'Override' }))
+
+    const detectedUserOverride = expect.objectContaining({ groupID: 'Control', ids: ['user_123'], unitType: 'userID' })
+    await waitFor(() => {
+      expect(poster).toHaveBeenCalledWith(
+        '/experiments/exp_1/overrides',
+        expect.objectContaining({
+          userIDOverrides: expect.arrayContaining([detectedUserOverride]) as unknown as unknown[],
         }),
       )
     })

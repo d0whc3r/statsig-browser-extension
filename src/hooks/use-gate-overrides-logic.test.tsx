@@ -10,8 +10,12 @@ vi.mock('@/src/hooks/use-wxt-storage', () => ({
   useWxtStorage: () => ['write-key', vi.fn(), false],
 }))
 
+const userDetails = vi.hoisted(() => ({
+  data: { userID: 'u_current' } as { userID: string; stableID?: string } | undefined,
+}))
+
 vi.mock('@/src/hooks/use-user-details', () => ({
-  useUserDetails: () => ({ data: { userID: 'u_current' } }),
+  useUserDetails: () => userDetails,
 }))
 
 vi.mock('@/src/handlers/gate-overrides', () => ({
@@ -22,6 +26,7 @@ vi.mock('@/src/handlers/gate-overrides', () => ({
 describe('useGateOverridesLogic', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    userDetails.data = { userID: 'u_current' }
   })
 
   it('flattens root and environment overrides and flags the current user', () => {
@@ -61,5 +66,37 @@ describe('useGateOverridesLogic', () => {
       result.current.handleSwitchToTable()
     })
     expect(result.current.view).toBe('table')
+  })
+
+  it.each(['userID', 'stableID'])(
+    'treats an environment override without a unit type as an override of the %s of the gate',
+    (idType) => {
+      userDetails.data = { stableID: 'u_current', userID: 'u_current' }
+      const overrides = makeGateOverride({
+        environmentOverrides: [{ environment: 'Staging', failingIDs: [], passingIDs: ['u_current'], unitID: null }],
+        failingUserIDs: [],
+        passingUserIDs: [],
+      })
+      const { result } = renderHookWithProviders(() =>
+        useGateOverridesLogic('gate-1', overrides, makeFeatureGate({ idType })),
+      )
+
+      expect(result.current.allOverrides).toStrictEqual([
+        { environment: 'Staging', id: 'u_current', idType: null, isCurrentUser: true, type: 'pass' },
+      ])
+      expect(result.current.isDetectedUserOverridden).toBeTruthy()
+    },
+  )
+
+  it('reports no override for the detected user when no user is detected', () => {
+    userDetails.data = undefined
+    const overrides = makeGateOverride({ passingUserIDs: ['u_current'] })
+    const { result } = renderHookWithProviders(() => useGateOverridesLogic('gate-1', overrides))
+
+    expect(result.current.detectedUserId).toBeNull()
+    expect(result.current.detectedUserOverrides).toStrictEqual([])
+    expect(result.current.allOverrides).toStrictEqual([
+      expect.objectContaining({ id: 'u_current', idType: 'userID', isCurrentUser: false }),
+    ])
   })
 })

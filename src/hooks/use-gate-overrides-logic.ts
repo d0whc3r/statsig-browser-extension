@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 
-import type { FeatureGate, GateOverride } from '@/src/types/statsig'
+import type { FeatureGate, GateOverride, StatsigUser } from '@/src/types/statsig'
 
 import { useGateOverrideHandlers } from '@/src/hooks/use-gate-override-handlers'
 import { useUserDetails } from '@/src/hooks/use-user-details'
@@ -10,6 +10,64 @@ import { getDetectedUserId } from '@/src/lib/user-utils'
 
 type View = 'form' | 'table'
 
+interface FlatGateOverride {
+  id: string
+  type: 'pass' | 'fail'
+  environment: string | null
+  idType: string | null
+  isCurrentUser: boolean
+}
+
+interface OverrideScope {
+  environment: string | null
+  /** Unit type as stored by Statsig; kept as-is because writes match groups by it. */
+  idType: string | null
+  /** Unit type the IDs belong to: an override without one applies to the gate's own unit type. */
+  gateIdType: string
+  detectedUser: StatsigUser | undefined
+}
+
+const effectiveIdType = (override: { idType: string | null }, gateIdType: string) => override.idType ?? gateIdType
+
+const toFlatOverrides = (
+  scope: OverrideScope,
+  passingIDs: string[] | undefined,
+  failingIDs: string[] | undefined,
+): FlatGateOverride[] => {
+  const detectedId = getDetectedUserId(scope.detectedUser, effectiveIdType(scope, scope.gateIdType))
+  const toOverride =
+    (type: FlatGateOverride['type']) =>
+    (id: string): FlatGateOverride => ({
+      environment: scope.environment,
+      id,
+      idType: scope.idType,
+      isCurrentUser: id === detectedId,
+      type,
+    })
+
+  return [...(passingIDs ?? []).map(toOverride('pass')), ...(failingIDs ?? []).map(toOverride('fail'))]
+}
+
+/** Lists root overrides (default environment, gate unit type) first, then environment overrides. */
+const flattenGateOverrides = (
+  overrides: GateOverride | undefined,
+  gateIdType: string,
+  detectedUser: StatsigUser | undefined,
+): FlatGateOverride[] => [
+  ...toFlatOverrides(
+    { detectedUser, environment: null, gateIdType, idType: gateIdType },
+    overrides?.passingUserIDs,
+    overrides?.failingUserIDs,
+  ),
+  ...(overrides?.environmentOverrides ?? []).flatMap((group) =>
+    toFlatOverrides(
+      { detectedUser, environment: group.environment, gateIdType, idType: group.unitID },
+      group.passingIDs,
+      group.failingIDs,
+    ),
+  ),
+]
+
 export const useGateOverridesLogic = (
   currentItemId: string | undefined,
   overrides: GateOverride,
@@ -18,93 +76,31 @@ export const useGateOverridesLogic = (
   const [typeApiKey] = useWxtStorage(apiKeyTypeStorage)
   const [view, setView] = useState<View>('table')
   const { data: detectedUser } = useUserDetails()
+  const currentIdType = featureGate?.idType ?? 'userID'
 
   const { handleAddOverride, handleDeleteOverride, handleSwitchToForm, handleSwitchToTable, isPending } =
     useGateOverrideHandlers(currentItemId, setView, overrides)
 
-  const allOverrides = useMemo(() => {
-    const result: {
-      id: string
-      type: 'pass' | 'fail'
-      environment: string | null
-      idType: string | null
-      isCurrentUser: boolean
-    }[] = []
-
-    const currentIdType = featureGate?.idType ?? 'userID'
-
-    const checkIsCurrentUser = (id: string, idType: string | null) => {
-      const detectedId = getDetectedUserId(detectedUser, idType ?? 'userID')
-      return id === detectedId
-    }
-
-    // Root overrides (implied default env, userID)
-    overrides?.passingUserIDs?.forEach((id) =>
-      result.push({
-        environment: null,
-        id,
-        idType: currentIdType,
-        isCurrentUser: checkIsCurrentUser(id, currentIdType),
-        type: 'pass',
-      }),
-    )
-    overrides?.failingUserIDs?.forEach((id) =>
-      result.push({
-        environment: null,
-        id,
-        idType: currentIdType,
-        isCurrentUser: checkIsCurrentUser(id, currentIdType),
-        type: 'fail',
-      }),
-    )
-
-    // Environment overrides
-    overrides?.environmentOverrides?.forEach((group) => {
-      group.passingIDs?.forEach((id) =>
-        result.push({
-          environment: group.environment,
-          id,
-          idType: group.unitID,
-          isCurrentUser: checkIsCurrentUser(id, group.unitID),
-          type: 'pass',
-        }),
-      )
-      group.failingIDs?.forEach((id) =>
-        result.push({
-          environment: group.environment,
-          id,
-          idType: group.unitID,
-          isCurrentUser: checkIsCurrentUser(id, group.unitID),
-          type: 'fail',
-        }),
-      )
-    })
-
-    return result
-  }, [overrides, detectedUser, featureGate])
-
-  const canEdit = typeApiKey === 'write-key'
-
-  const detectedUserId = useMemo(
-    () => getDetectedUserId(detectedUser, featureGate?.idType),
-    [detectedUser, featureGate],
+  const allOverrides = useMemo(
+    () => flattenGateOverrides(overrides, currentIdType, detectedUser),
+    [overrides, currentIdType, detectedUser],
   )
 
-  const detectedUserOverrides = useMemo(() => {
-    if (!detectedUserId) {
-      return []
-    }
+  const detectedUserId = useMemo(() => getDetectedUserId(detectedUser, currentIdType), [detectedUser, currentIdType])
 
-    const currentIdType = featureGate?.idType ?? 'userID'
-
-    return allOverrides.filter((override) => override.id === detectedUserId && override.idType === currentIdType)
-  }, [detectedUserId, allOverrides, featureGate])
-
-  const isDetectedUserOverridden = detectedUserOverrides.length > 0
+  const detectedUserOverrides = useMemo(
+    () =>
+      detectedUserId
+        ? allOverrides.filter(
+            (override) => override.id === detectedUserId && effectiveIdType(override, currentIdType) === currentIdType,
+          )
+        : [],
+    [detectedUserId, allOverrides, currentIdType],
+  )
 
   return {
     allOverrides,
-    canEdit,
+    canEdit: typeApiKey === 'write-key',
     detectedUser,
     detectedUserId,
     detectedUserOverrides,
@@ -112,7 +108,7 @@ export const useGateOverridesLogic = (
     handleDeleteOverride,
     handleSwitchToForm,
     handleSwitchToTable,
-    isDetectedUserOverridden,
+    isDetectedUserOverridden: detectedUserOverrides.length > 0,
     isPending,
     view,
   }
