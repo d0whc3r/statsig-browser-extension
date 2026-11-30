@@ -48,3 +48,8 @@ coverage
 
 # Agent scratch space (see .agents/skills/orchestrate)
 .agents/scratch/
+
+# Hallmark design snapshots (local working files)
+.hallmark/
+# Copied from images/ by the Pages workflow; local previews only
+web/media/
