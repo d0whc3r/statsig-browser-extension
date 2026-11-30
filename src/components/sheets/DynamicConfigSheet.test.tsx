@@ -50,4 +50,37 @@ describe('dynamicConfigSheet', () => {
     rerender(<DynamicConfigSheet />)
     expect(screen.getByText(/Failed to load config details: nope/u)).toBeInTheDocument()
   })
+
+  it('shows a disabled config without a name, tags, or description by its ID', () => {
+    useDynamicConfig.mockReturnValue({
+      data: { ...mockDynamicConfigs[0], description: '', isEnabled: false, name: undefined, tags: [] },
+      error: null,
+      isLoading: false,
+    })
+    renderWithProviders(<DynamicConfigSheet />)
+
+    expect(screen.getByRole('heading', { name: 'config-banner' })).toBeInTheDocument()
+    expect(screen.getByText('Disabled')).toBeInTheDocument()
+    expect(screen.getByText('Created')).toBeInTheDocument()
+    expect(screen.queryByText('Tags')).not.toBeInTheDocument()
+    expect(screen.queryByText('Description')).not.toBeInTheDocument()
+  })
+
+  it('shows a generic title and no ID actions before a config loads', () => {
+    useDynamicConfig.mockReturnValue({ data: undefined, error: 'boom', isLoading: false })
+    renderWithProviders(<DynamicConfigSheet />)
+
+    expect(screen.getByRole('heading', { name: 'Dynamic Config' })).toBeInTheDocument()
+    expect(screen.getByText(/Failed to load config details: Unknown error/u)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /statsig/iu })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'config-banner' })).not.toBeInTheDocument()
+  })
+
+  it('shows nothing in the details tab when no config and no error come back', () => {
+    useDynamicConfig.mockReturnValue({ data: undefined, error: null, isLoading: false })
+    renderWithProviders(<DynamicConfigSheet />)
+
+    expect(screen.queryByText('Default Value')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Failed to load/u)).not.toBeInTheDocument()
+  })
 })

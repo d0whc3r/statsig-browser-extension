@@ -100,4 +100,33 @@ describe('useEntityTableLogic', () => {
     expect(result.current.page).toBe(2)
     expect(useUiPreferencesStore.getState().tables.featureGates.page).toBe(2)
   })
+
+  it('reports the server total and jumps to a page number', () => {
+    const gates = Array.from({ length: 12 }, (_value, index) => makeFeatureGate({ id: `gate-${index}` }))
+    useUiPreferencesStore.getState().updateTable('featureGates', { rowsPerPage: 5 })
+    const firstPage = { ...paginated(gates), pagination: { ...paginated(gates).pagination, totalItems: 40 } }
+
+    const { result } = renderHook(() =>
+      useEntityTableLogic({
+        columns: featureGateColumns,
+        data: { pages: [firstPage, { data: undefined }] },
+        entityType: 'feature_gate',
+        fetchNextPage: vi.fn(),
+        fusedKeys: ['name'],
+        hasNextPage: true,
+        isFetchingNextPage: false,
+        isLoading: false,
+      }),
+    )
+
+    expect(result.current.entities).toHaveLength(12)
+    expect(result.current.totalItems).toBe(40)
+
+    act(() => {
+      result.current.setPage(3)
+    })
+
+    expect(result.current.page).toBe(3)
+    expect(result.current.items.map((item) => item.id)).toStrictEqual(['gate-10', 'gate-11'])
+  })
 })

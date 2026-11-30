@@ -40,11 +40,14 @@ describe('auditLogDetailSheet', () => {
     useAuditLogs.mockReturnValue({ data: { pages: [{ data: [] }] }, isLoading: false })
     renderWithProviders(<AuditLogDetailSheet />)
     expect(screen.getByText('Audit log details not found.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Audit Log Detail' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /statsig/iu })).not.toBeInTheDocument()
   })
 
   it('shows skeletons while loading and no log is cached', () => {
     useAuditLogs.mockReturnValue({ data: undefined, isLoading: true })
     renderWithProviders(<AuditLogDetailSheet />)
     expect(document.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: /statsig/iu })).not.toBeInTheDocument()
   })
 })
