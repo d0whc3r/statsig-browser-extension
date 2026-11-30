@@ -1,6 +1,7 @@
 import { waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { useSettingsStore } from '@/src/store/use-settings-store'
 import { renderHookWithProviders } from '@/src/tests/utils/TestUtils'
 
 import { useDynamicConfig } from './use-dynamic-config'
@@ -28,6 +29,7 @@ const ENTITY_HOOKS = [
 describe.each(ENTITY_HOOKS)('$name', ({ hook, path }) => {
   beforeEach(() => {
     fetcherMock.mockReset()
+    useSettingsStore.setState({ apiKey: 'console-a' })
   })
 
   it('stays idle when no id is provided', () => {
@@ -81,6 +83,7 @@ const EMPTY_RESPONSES: [string, unknown][] = [
 describe.each(RULES_HOOKS)('$name', ({ hook, path }) => {
   beforeEach(() => {
     fetcherMock.mockReset()
+    useSettingsStore.setState({ apiKey: 'console-a' })
   })
 
   it('stays idle when no id is provided', () => {
@@ -135,6 +138,7 @@ describe.each(RULES_HOOKS)('$name', ({ hook, path }) => {
 describe('useOverrides', () => {
   beforeEach(() => {
     fetcherMock.mockReset()
+    useSettingsStore.setState({ apiKey: 'console-a' })
   })
 
   it('drops userID overrides that carry no ids', async () => {
@@ -154,5 +158,29 @@ describe('useOverrides', () => {
 
     expect(result.current.data).toStrictEqual({ overrides: [gateOverride], userIDOverrides: [withIds] })
     expect(fetcherMock).toHaveBeenCalledWith(`/experiments/${ID}/overrides`)
+  })
+})
+
+/**
+ * During a project switch the store hides the credential. A request sent then would run
+ * without the new key and cache the answer under an id that both projects share.
+ */
+const ID_KEYED_HOOKS = [
+  ...ENTITY_HOOKS,
+  ...RULES_HOOKS,
+  { hook: useOverrides, name: 'useOverrides', path: `/experiments/${ID}/overrides` },
+] as const
+
+describe.each(ID_KEYED_HOOKS)('$name while the project credential is held', ({ hook }) => {
+  beforeEach(() => {
+    fetcherMock.mockReset()
+    useSettingsStore.setState({ apiKey: '' })
+  })
+
+  it('stays idle until the active project key is ready', () => {
+    const { result } = renderHookWithProviders(() => hook(ID))
+
+    expect(result.current.fetchStatus).toBe('idle')
+    expect(fetcherMock).not.toHaveBeenCalled()
   })
 })

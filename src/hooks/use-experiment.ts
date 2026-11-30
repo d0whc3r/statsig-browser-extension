@@ -1,26 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
-
-import { fetcher } from '@/src/lib/fetcher'
-import { handleApiError } from '@/src/lib/utils'
+import { fetchData } from '@/src/lib/api'
 
 import type { Experiment } from '../types/statsig'
 
-interface ApiResponse<DataType> {
-  data: DataType
-}
-
-const fetchExperiment = async (experimentId: string): Promise<Experiment> => {
-  try {
-    const result = await fetcher<ApiResponse<Experiment>>(`/experiments/${experimentId}`)
-    return result.data
-  } catch (error) {
-    throw new Error(handleApiError(error), { cause: error })
-  }
-}
+import { useEntityQuery } from './use-entity-query'
 
 export const useExperiment = (experimentId?: string) =>
-  useQuery({
-    enabled: Boolean(experimentId),
-    queryFn: () => fetchExperiment(experimentId!),
-    queryKey: ['experiment', experimentId],
-  })
+  useEntityQuery('experiment', experimentId, (id) => fetchData<Experiment>(`/experiments/${id}`))

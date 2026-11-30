@@ -1,29 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
-
-import { fetcher } from '@/src/lib/fetcher'
-import { handleApiError } from '@/src/lib/utils'
+import { fetchData } from '@/src/lib/api'
 
 import type { FeatureGateRule } from '../types/statsig'
 
-interface FeatureGateResponse {
-  data: {
-    rules: FeatureGateRule[]
-  }[]
-  message: string
-}
-
-const fetchFeatureGateRules = async (gateId: string): Promise<FeatureGateRule[]> => {
-  try {
-    const result = await fetcher<FeatureGateResponse>(`/gates/${gateId}/rules`)
-    return result.data?.[0]?.rules ?? []
-  } catch (error) {
-    throw new Error(handleApiError(error), { cause: error })
-  }
-}
+import { useEntityQuery } from './use-entity-query'
 
 export const useFeatureGateRules = (gateId: string) =>
-  useQuery({
-    enabled: Boolean(gateId),
-    queryFn: () => fetchFeatureGateRules(gateId),
-    queryKey: ['feature-gate-rules', gateId],
+  useEntityQuery('feature-gate-rules', gateId, async (id) => {
+    const data = await fetchData<{ rules: FeatureGateRule[] }[] | undefined>(`/gates/${id}/rules`)
+    return data?.[0]?.rules ?? []
   })

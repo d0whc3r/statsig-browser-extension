@@ -1,29 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
-
-import { fetcher } from '@/src/lib/fetcher'
-import { handleApiError } from '@/src/lib/utils'
+import { fetchData } from '@/src/lib/api'
 
 import type { DynamicConfigRule } from '../types/statsig'
 
-interface DynamicConfigRulesResponse {
-  data: {
-    rules: DynamicConfigRule[]
-  }[]
-  message: string
-}
-
-const fetchDynamicConfigRules = async (configId: string): Promise<DynamicConfigRule[]> => {
-  try {
-    const result = await fetcher<DynamicConfigRulesResponse>(`/dynamic_configs/${configId}/rules`)
-    return result.data?.[0]?.rules ?? []
-  } catch (error) {
-    throw new Error(handleApiError(error), { cause: error })
-  }
-}
+import { useEntityQuery } from './use-entity-query'
 
 export const useDynamicConfigRules = (configId: string) =>
-  useQuery({
-    enabled: Boolean(configId),
-    queryFn: () => fetchDynamicConfigRules(configId),
-    queryKey: ['dynamic-config-rules', configId],
+  useEntityQuery('dynamic-config-rules', configId, async (id) => {
+    const data = await fetchData<{ rules: DynamicConfigRule[] }[] | undefined>(`/dynamic_configs/${id}/rules`)
+    return data?.[0]?.rules ?? []
   })
