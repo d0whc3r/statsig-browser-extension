@@ -6,7 +6,7 @@ import { useContextStore } from '@/src/store/use-context-store'
 
 /**
  * Reads the Statsig identifiers of the inspected page. Runs `getUserDetailsFromPage` in the page's
- * MAIN world through `scripting.executeScript`, the only injection this extension registers.
+ * MAIN world through `scripting.executeScript`.
  */
 export const useDetectedStatsigKeys = () => {
   const setDetectedKeys = useContextStore((state) => state.setDetectedKeys)

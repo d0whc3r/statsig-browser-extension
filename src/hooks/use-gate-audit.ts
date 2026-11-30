@@ -5,6 +5,14 @@ import type { GateIssue } from '@/src/lib/gate-audit'
 import { useFeatureGates } from '@/src/hooks/use-feature-gates'
 import { auditGates, countIssues, DEFAULT_THRESHOLD_DAYS, STRONG_GATE_ISSUE_KEYS } from '@/src/lib/gate-audit'
 
+type FeatureGatePages = ReturnType<typeof useFeatureGates>['data']
+
+const flattenGates = (data: FeatureGatePages) => data?.pages.flatMap((page) => page.data ?? []) ?? []
+
+/** Gate count that the server reports, or the scanned count when it reports none. */
+const getTotalCount = (data: FeatureGatePages, scannedCount: number) =>
+  data?.pages[0]?.pagination?.totalItems ?? scannedCount
+
 /**
  * Audits every feature gate of the project for signals that it is no longer needed.
  *
@@ -23,7 +31,7 @@ export const useGateAudit = (thresholdDays: number) => {
     }
   }, [hasNextPage, isFetchingNextPage, isError, fetchNextPage])
 
-  const gates = useMemo(() => data?.pages.flatMap((page) => page.data ?? []) ?? [], [data])
+  const gates = useMemo(() => flattenGates(data), [data])
   const findings = useMemo(() => auditGates(gates, thresholdDays), [gates, thresholdDays])
 
   return {
@@ -36,7 +44,7 @@ export const useGateAudit = (thresholdDays: number) => {
     isLoading,
     refetch,
     scannedCount: gates.length,
-    totalCount: data?.pages[0]?.pagination?.totalItems ?? gates.length,
+    totalCount: getTotalCount(data, gates.length),
   }
 }
 
@@ -53,7 +61,7 @@ export const useGateCleanupIssues = (gateId?: string): GateIssue[] => {
   const { data } = useFeatureGates(Boolean(gateId))
 
   return useMemo(() => {
-    const gates = data?.pages.flatMap((page) => page.data ?? []) ?? []
+    const gates = flattenGates(data)
     if (!gateId || gates.length === 0) {
       return []
     }

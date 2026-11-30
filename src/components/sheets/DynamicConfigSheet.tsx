@@ -20,52 +20,70 @@ interface ConfigHeaderProps {
   config?: DynamicConfig
 }
 
+const configTitle = (config?: DynamicConfig) => config?.name ?? config?.id ?? 'Dynamic Config'
+
+function ConfigTitleRow({ isLoading, config }: Readonly<ConfigHeaderProps>) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <SheetTitle className="text-xl font-bold break-all">
+        {isLoading ? <Skeleton className="h-6 w-32" /> : configTitle(config)}
+      </SheetTitle>
+      {!isLoading && config && (
+        <Badge variant={config.isEnabled ? 'default' : 'destructive'} className="h-5 shrink-0 px-1.5 text-[10px]">
+          {config.isEnabled ? 'Enabled' : 'Disabled'}
+        </Badge>
+      )}
+    </div>
+  )
+}
+
+function ConfigMetaRow({ isLoading, config }: Readonly<ConfigHeaderProps>) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {config?.id && (
+        <CopyableText
+          value={config.id}
+          copyLabel="Copy ID"
+          containerClassName="text-xs text-muted-foreground font-mono"
+        />
+      )}
+      {!isLoading && config && (
+        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+          <span className="flex items-center gap-1">
+            Created <TimeAgo date={config.createdTime} />
+          </span>
+          <span className="flex items-center gap-1">
+            Updated <TimeAgo date={config.lastModifiedTime} />
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ConfigStatsigLink({ configId }: Readonly<{ configId?: string }>) {
+  if (!configId) {
+    return null
+  }
+
+  return (
+    <Button variant="outline" size="sm" className="h-8 gap-2" asChild>
+      <a href={`https://console.statsig.com/dynamic_configs/${configId}`} target="_blank" rel="noopener noreferrer">
+        Statsig
+      </a>
+    </Button>
+  )
+}
+
 function ConfigHeader({ isLoading, config }: Readonly<ConfigHeaderProps>) {
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0 flex-1 space-y-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <SheetTitle className="text-xl font-bold break-all">
-            {isLoading ? <Skeleton className="h-6 w-32" /> : (config?.name ?? config?.id ?? 'Dynamic Config')}
-          </SheetTitle>
-          {!isLoading && config && (
-            <Badge variant={config.isEnabled ? 'default' : 'destructive'} className="h-5 shrink-0 px-1.5 text-[10px]">
-              {config.isEnabled ? 'Enabled' : 'Disabled'}
-            </Badge>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {config?.id && (
-            <CopyableText
-              value={config.id}
-              copyLabel="Copy ID"
-              containerClassName="text-xs text-muted-foreground font-mono"
-            />
-          )}
-          {!isLoading && config && (
-            <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
-              <span className="flex items-center gap-1">
-                Created <TimeAgo date={config.createdTime} />
-              </span>
-              <span className="flex items-center gap-1">
-                Updated <TimeAgo date={config.lastModifiedTime} />
-              </span>
-            </div>
-          )}
-        </div>
+        <ConfigTitleRow isLoading={isLoading} config={config} />
+        <ConfigMetaRow isLoading={isLoading} config={config} />
       </div>
       <div className="shrink-0">
-        {config?.id && (
-          <Button variant="outline" size="sm" className="h-8 gap-2" asChild>
-            <a
-              href={`https://console.statsig.com/dynamic_configs/${config.id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Statsig
-            </a>
-          </Button>
-        )}
+        <ConfigStatsigLink configId={config?.id} />
       </div>
     </div>
   )

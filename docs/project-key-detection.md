@@ -129,10 +129,8 @@ with the refresh button, since a brand-new client key would otherwise look like 
   the function on its own**: every helper it uses must be declared inside it, imports and
   module-level constants are not available in the page.
 - `src/hooks/use-detected-statsig-keys.ts` — runs that injection on popup open and stores the result
-  in `useContextStore.detectedKeys`. Note that `entrypoints/statsig-detector.ts` is **not**
-  registered in the manifest (WXT only registers `*.content.ts` entrypoints), so the
-  `postMessage` path in `entrypoints/content.ts` never receives anything: `executeScript` is the
-  only detection that runs.
+  in `useContextStore.detectedKeys`. `executeScript` is the only way the extension reads the page:
+  it registers no content script.
 - `src/lib/storage.ts` — `projectsStorage` (a list of `StatsigProject`) plus
   `activeProjectIdStorage`; `apiKeyStorage` is kept as the mirror of the active project's key, so
   `entrypoints/background.ts` stays unchanged. A previously stored single key is migrated into the

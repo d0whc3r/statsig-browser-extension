@@ -15,63 +15,60 @@ import { useAuditLogs } from '@/src/hooks/use-audit-logs'
 import { useUIStore } from '@/src/store/use-ui-store'
 import { getActionTypeColor } from '@/src/utils/audit-log-utils'
 
-function AuditLogHeader({
-  auditLog,
-  isLoading,
-  currentAuditLogId,
-}: Readonly<{
-  auditLog?: AuditLog | null
-  isLoading: boolean
-  currentAuditLogId?: string
-}>) {
+function AuditLogTitleRow({ auditLog, isLoading }: Readonly<{ auditLog?: AuditLog | null; isLoading: boolean }>) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <SheetTitle className="truncate" title={auditLog?.name}>
+        {isLoading && !auditLog ? <Skeleton className="h-6 w-32" /> : (auditLog?.name ?? 'Audit Log Detail')}
+      </SheetTitle>
+      {!isLoading && auditLog && (
+        <Badge variant={getActionTypeColor(auditLog.actionType)} className="h-5 shrink-0 rounded-sm px-1.5 text-[10px]">
+          {auditLog.actionType}
+        </Badge>
+      )}
+    </div>
+  )
+}
+
+function AuditLogMeta({ auditLog }: Readonly<{ auditLog: AuditLog }>) {
+  return (
+    <>
+      <CopyableText
+        value={auditLog.id}
+        copyLabel="Copy ID"
+        containerClassName="text-xs text-muted-foreground font-mono"
+      />
+      <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+        <span>{auditLog.date}</span>
+        <span className="font-mono">{auditLog.time}</span>
+      </div>
+    </>
+  )
+}
+
+function AuditLogStatsigLink({ auditLogId }: Readonly<{ auditLogId: string }>) {
+  return (
+    <Button variant="outline" size="sm" className="h-8 gap-2" asChild>
+      <a href={`https://console.statsig.com/audit_logs/${auditLogId}`} target="_blank" rel="noopener noreferrer">
+        Statsig
+        <ExternalLink className="h-3 w-3" />
+      </a>
+    </Button>
+  )
+}
+
+function AuditLogHeader({ auditLog, isLoading }: Readonly<{ auditLog?: AuditLog | null; isLoading: boolean }>) {
+  // The sheet finds the log by the current audit log ID, so `loadedLog.id` is that ID.
+  const loadedLog = isLoading ? undefined : auditLog
+
   return (
     <SheetHeader className="shrink-0 border-b px-6 py-4 pr-12">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <SheetTitle className="truncate" title={auditLog?.name}>
-              {isLoading && !auditLog ? <Skeleton className="h-6 w-32" /> : (auditLog?.name ?? 'Audit Log Detail')}
-            </SheetTitle>
-            {!isLoading && auditLog && (
-              <Badge
-                variant={getActionTypeColor(auditLog.actionType)}
-                className="h-5 shrink-0 rounded-sm px-1.5 text-[10px]"
-              >
-                {auditLog.actionType}
-              </Badge>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            {!isLoading && auditLog && currentAuditLogId && (
-              <CopyableText
-                value={currentAuditLogId}
-                copyLabel="Copy ID"
-                containerClassName="text-xs text-muted-foreground font-mono"
-              />
-            )}
-            {!isLoading && auditLog && (
-              <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                <span>{auditLog.date}</span>
-                <span className="font-mono">{auditLog.time}</span>
-              </div>
-            )}
-          </div>
+          <AuditLogTitleRow auditLog={auditLog} isLoading={isLoading} />
+          <div className="flex flex-wrap items-center gap-3">{loadedLog && <AuditLogMeta auditLog={loadedLog} />}</div>
         </div>
-        <div className="shrink-0">
-          {!isLoading && auditLog && (
-            <Button variant="outline" size="sm" className="h-8 gap-2" asChild>
-              <a
-                href={`https://console.statsig.com/audit_logs/${currentAuditLogId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Statsig
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            </Button>
-          )}
-        </div>
+        <div className="shrink-0">{loadedLog && <AuditLogStatsigLink auditLogId={loadedLog.id} />}</div>
       </div>
       <SheetDescription className="sr-only">Details for audit log {auditLog?.name}</SheetDescription>
     </SheetHeader>
@@ -163,7 +160,7 @@ export function AuditLogDetailSheet() {
   return (
     <Sheet open={isAuditLogDetailSheetOpen} onOpenChange={handleClose}>
       <SheetContent className="flex h-full w-[400px] flex-col gap-0 overflow-hidden p-0 sm:w-[540px]">
-        <AuditLogHeader auditLog={auditLog} isLoading={isLoading} currentAuditLogId={currentAuditLogId} />
+        <AuditLogHeader auditLog={auditLog} isLoading={isLoading} />
         <AuditLogContent auditLog={auditLog} isLoading={isLoading} />
       </SheetContent>
     </Sheet>

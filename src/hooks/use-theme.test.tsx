@@ -19,11 +19,12 @@ type ChangeListener = () => void
 
 const setupMatchMedia = (matches: boolean) => {
   const listeners: ChangeListener[] = []
+  const os = { matches }
   const matchMedia = vi.fn().mockImplementation((query: string) => ({
     addEventListener: vi.fn((_event: string, cb: ChangeListener) => listeners.push(cb)),
     addListener: vi.fn(),
     dispatchEvent: vi.fn(),
-    matches,
+    matches: os.matches,
     media: query,
     onchange: null,
     removeEventListener: vi.fn(),
@@ -34,7 +35,16 @@ const setupMatchMedia = (matches: boolean) => {
     value: matchMedia,
     writable: true,
   })
-  return { listeners }
+  /** Switches the OS color scheme and fires the change listeners, as the browser does. */
+  const changeOsScheme = (dark: boolean) => {
+    os.matches = dark
+    act(() => {
+      for (const listener of listeners) {
+        listener()
+      }
+    })
+  }
+  return { changeOsScheme }
 }
 
 describe('useTheme', () => {
@@ -81,6 +91,27 @@ describe('useTheme', () => {
       expect(document.documentElement.classList.contains('dark')).toBeTruthy()
     })
     expect(result.current.resolvedTheme).toBe('dark')
+  })
+
+  it('follows OS color scheme changes when theme is system', () => {
+    const { changeOsScheme } = setupMatchMedia(false)
+    useWxtStorageMock.mockReturnValue(['system', vi.fn(), false])
+    renderHook(() => useTheme())
+    expect(document.documentElement.className).toBe('light')
+
+    changeOsScheme(true)
+
+    expect(document.documentElement.className).toBe('dark')
+  })
+
+  it('ignores OS color scheme changes when theme is set explicitly', () => {
+    const { changeOsScheme } = setupMatchMedia(false)
+    useWxtStorageMock.mockReturnValue(['light', vi.fn(), false])
+    renderHook(() => useTheme())
+
+    changeOsScheme(true)
+
+    expect(document.documentElement.className).toBe('light')
   })
 
   it('skips applying theme while storage is loading', () => {

@@ -79,6 +79,11 @@ const isSortingState = (value: unknown): value is SortingState =>
   Array.isArray(value) &&
   value.every((item) => isRecord(item) && typeof item.id === 'string' && typeof item.desc === 'boolean')
 
+const stringOr = (value: unknown, fallback: string) => (typeof value === 'string' ? value : fallback)
+
+const positiveNumberOr = (value: unknown, fallback: number) =>
+  typeof value === 'number' && value > 0 ? value : fallback
+
 const mergeTable = (value: unknown, fallback: TablePreferences): TablePreferences => {
   if (!isRecord(value)) {
     return fallback
@@ -86,10 +91,9 @@ const mergeTable = (value: unknown, fallback: TablePreferences): TablePreference
 
   return {
     facetFilters: isFacetSelection(value.facetFilters) ? value.facetFilters : fallback.facetFilters,
-    filterValue: typeof value.filterValue === 'string' ? value.filterValue : fallback.filterValue,
-    page: typeof value.page === 'number' && value.page > 0 ? value.page : fallback.page,
-    rowsPerPage:
-      typeof value.rowsPerPage === 'number' && value.rowsPerPage > 0 ? value.rowsPerPage : fallback.rowsPerPage,
+    filterValue: stringOr(value.filterValue, fallback.filterValue),
+    page: positiveNumberOr(value.page, fallback.page),
+    rowsPerPage: positiveNumberOr(value.rowsPerPage, fallback.rowsPerPage),
     sorting: isSortingState(value.sorting) ? value.sorting : fallback.sorting,
     visibleColumns: isStringArray(value.visibleColumns) ? value.visibleColumns : fallback.visibleColumns,
   }
@@ -106,14 +110,10 @@ const mergePersisted = (persistedState: unknown, current: PersistedUiPreferences
   return {
     activeTab: isMainTab(persistedState.activeTab) ? persistedState.activeTab : current.activeTab,
     auditLogs: {
-      actionFilter:
-        typeof auditLogs.actionFilter === 'string' ? auditLogs.actionFilter : current.auditLogs.actionFilter,
-      filterValue: typeof auditLogs.filterValue === 'string' ? auditLogs.filterValue : current.auditLogs.filterValue,
-      page: typeof auditLogs.page === 'number' && auditLogs.page > 0 ? auditLogs.page : current.auditLogs.page,
-      rowsPerPage:
-        typeof auditLogs.rowsPerPage === 'number' && auditLogs.rowsPerPage > 0
-          ? auditLogs.rowsPerPage
-          : current.auditLogs.rowsPerPage,
+      actionFilter: stringOr(auditLogs.actionFilter, current.auditLogs.actionFilter),
+      filterValue: stringOr(auditLogs.filterValue, current.auditLogs.filterValue),
+      page: positiveNumberOr(auditLogs.page, current.auditLogs.page),
+      rowsPerPage: positiveNumberOr(auditLogs.rowsPerPage, current.auditLogs.rowsPerPage),
     },
     tables: {
       dynamicConfigs: mergeTable(tables.dynamicConfigs, current.tables.dynamicConfigs),

@@ -24,12 +24,14 @@ vi.mock(import('@/src/handlers/initial-login'), async (importOriginal) => {
   }
 })
 
+const { addProjectMock } = vi.hoisted(() => ({ addProjectMock: vi.fn() }))
+
 // Mock project creation, which persists the key and fetches its detection data
 vi.mock(import('@/src/hooks/use-projects'), async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/src/hooks/use-projects')>()
   return {
     ...actual,
-    useAddProject: () => vi.fn().mockResolvedValue('project-1'),
+    useAddProject: () => addProjectMock,
   }
 })
 
@@ -40,6 +42,56 @@ describe('authForm component', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    addProjectMock.mockResolvedValue('project-1')
+  })
+
+  const submitKey = async (apiKey: string) => {
+    const { user } = renderWithProviders(
+      <Dialog open>
+        <DialogContent>
+          <AuthForm {...defaultProps} />
+        </DialogContent>
+      </Dialog>,
+    )
+    await user.type(screen.getByPlaceholderText('console-...'), apiKey)
+    await user.click(screen.getByRole('button', { name: /Login/iu }))
+  }
+
+  it('closes only after the project is saved', async () => {
+    vi.mocked(initialLogin).mockResolvedValue({ data: undefined, error: undefined, success: true })
+    const saving = Promise.withResolvers<string>()
+    addProjectMock.mockReturnValue(saving.promise)
+
+    await submitKey('console-valid-key')
+
+    await waitFor(() => {
+      expect(addProjectMock).toHaveBeenCalledWith('console-valid-key')
+    })
+    expect(defaultProps.onSuccess).not.toHaveBeenCalled()
+    saving.resolve('project-1')
+    await waitFor(() => {
+      expect(defaultProps.onSuccess).toHaveBeenCalled()
+    })
+  })
+
+  it('shows a save failure and stays open', async () => {
+    vi.mocked(initialLogin).mockResolvedValue({ data: undefined, error: undefined, success: true })
+    addProjectMock.mockRejectedValue(new Error('Storage failure'))
+
+    await submitKey('console-valid-key')
+
+    expect(await screen.findByText('Storage failure')).toBeInTheDocument()
+    expect(defaultProps.onSuccess).not.toHaveBeenCalled()
+  })
+
+  it('trims the pasted key before it is verified', async () => {
+    vi.mocked(initialLogin).mockResolvedValue({ data: undefined, error: undefined, success: true })
+
+    await submitKey('  console-valid-key  ')
+
+    await waitFor(() => {
+      expect(addProjectMock).toHaveBeenCalledWith('console-valid-key')
+    })
   })
 
   it('renders initial state correctly', () => {

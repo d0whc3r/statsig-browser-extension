@@ -36,6 +36,9 @@ const healthyGate = (overrides: Partial<FeatureGate> = {}): FeatureGate =>
 
 const userIds = (count: number) => Array.from({ length: count }, (_value, index) => `user-${index}`)
 
+const twoRules = (first: Partial<FeatureGateRule>, second: Partial<FeatureGateRule>) =>
+  healthyGate({ rules: [makeRule(first), makeRule({ id: 'rule-2', name: 'Second', ...second })] })
+
 const issuesOf = (gates: FeatureGate[], thresholdDays = 7, gateId = 'gate-1'): GateIssueKey[] =>
   auditGates(gates, thresholdDays)
     .find((finding) => finding.gate.id === gateId)
@@ -211,11 +214,181 @@ describe('auditGates', () => {
     expect(issuesOf([bare])).toContain('no_metadata')
   })
 
+  it('does not treat two ruleless gates as twins', () => {
+    const gates = [healthyGate({ rules: [] }), healthyGate({ id: 'gate-2', rules: [] })]
+
+    expect(issuesOf(gates)).not.toContain('twin_gates')
+  })
+
+  it('matches rules whose conditions appear in a different order', () => {
+    const email = { operator: 'any', targetValue: ['a@example.com'], type: 'email' }
+    const country = { operator: 'any', targetValue: ['ES'], type: 'country' }
+    const forward = makeRule({ conditions: [email, country], passPercentage: 100 })
+    const backward = makeRule({ conditions: [country, email], id: 'rule-2', name: 'Reordered', passPercentage: 100 })
+
+    expect(issuesOf([healthyGate({ rules: [forward, backward] })])).toContain('duplicate_rules')
+    expect(issuesOf([healthyGate({ rules: [forward] }), healthyGate({ id: 'gate-2', rules: [backward] })])).toContain(
+      'twin_gates',
+    )
+  })
+
+  it('does not flag dev_only when one rule applies to every environment', () => {
+    const gate = healthyGate({
+      rules: [makeRule({ environments: ['development'] }), makeRule({ environments: [], id: 'rule-2' })],
+    })
+    const production = healthyGate({ id: 'gate-2' })
+
+    expect(issuesOf([gate, production])).not.toContain('dev_only')
+  })
+
+  it('does not flag orphan when the gate has only an owner email', () => {
+    const gate = healthyGate({ owner: { ownerEmail: 'someone@example.com' } as never, team: null })
+
+    expect(issuesOf([gate])).not.toContain('orphan')
+  })
+
+  it('does not flag frozen from a timestamp that is not a finite number', () => {
+    expect(issuesOf([healthyGate({ lastModifiedTime: Number.NaN })])).not.toContain('frozen')
+    expect(issuesOf([healthyGate({ lastModifiedTime: Number.NEGATIVE_INFINITY })])).not.toContain('frozen')
+  })
+
+  it('orders gates with the same number of issues by their most severe issue', () => {
+    const unowned = healthyGate({ id: 'gate-a', name: 'a_gate', owner: undefined as never, team: null })
+    const unused = healthyGate({ checksPerHour: 0, id: 'gate-b', name: 'b_gate' })
+
+    expect(auditGates([unowned, unused], 7).map((finding) => finding.gate.id)).toStrictEqual(['gate-b', 'gate-a'])
+  })
+
   it('sorts the gate with the most issues first', () => {
     const worst = healthyGate({ checksPerHour: 0, id: 'gate-worst', lastModifiedTime: daysAgo(90), tags: [] })
     const findings = auditGates([healthyGate({ checksPerHour: 0 }), worst], 7)
 
     expect(findings[0]?.gate.id).toBe('gate-worst')
+  })
+})
+
+describe('auditGates edge cases', () => {
+  it('does not flag always_on when a 100% rule mixes a public and a real condition', () => {
+    const rule = makeRule({
+      conditions: [{ type: 'public' }, { type: 'email' }],
+      environments: [],
+      passPercentage: 100,
+    })
+
+    expect(issuesOf([healthyGate({ rules: [rule] })])).not.toContain('always_on')
+  })
+
+  it.each([
+    ['types', { type: 'email' }, { type: 'country' }],
+    ['target values', { targetValue: ['a'] }, { targetValue: ['b'] }],
+    ['operators', { operator: 'any' }, { operator: 'none' }],
+    ['fields', { field: 'country' }, { field: 'city' }],
+    ['custom ids', { customID: 'orgID' }, { customID: 'teamID' }],
+  ])('does not flag rules whose conditions differ only in %s as duplicates', (_label, first, second) => {
+    const gate = twoRules(
+      { conditions: [{ type: 'user_id', ...first }] },
+      { conditions: [{ type: 'user_id', ...second }] },
+    )
+
+    expect(issuesOf([gate])).not.toContain('duplicate_rules')
+  })
+
+  it('treats empty condition attributes like missing ones', () => {
+    const gate = twoRules(
+      { conditions: [{ type: 'public' }] },
+      { conditions: [{ customID: '', field: '', operator: '', type: 'public' }] },
+    )
+
+    expect(issuesOf([gate])).toContain('duplicate_rules')
+  })
+
+  it('does not treat gates with a partial rollout among full rules as twins', () => {
+    const rules = [makeRule({ passPercentage: 100 }), makeRule({ id: 'rule-2', passPercentage: 50 })]
+
+    expect(issuesOf([healthyGate({ rules }), healthyGate({ id: 'gate-2', rules })])).not.toContain('twin_gates')
+  })
+
+  it('treats gates whose identical rules pass nobody as twins', () => {
+    const rules = [makeRule({ passPercentage: 0 })]
+
+    expect(issuesOf([healthyGate({ rules }), healthyGate({ id: 'gate-2', rules })])).toContain('twin_gates')
+  })
+
+  it('does not report a twin for a gate alone in its rule set', () => {
+    const gate = healthyGate({ rules: [makeRule({ passPercentage: 100 })] })
+
+    expect(issuesOf([gate])).not.toContain('twin_gates')
+  })
+
+  it('audits gates that the API returns without holdouts, tags or description', () => {
+    const gate = healthyGate({
+      description: undefined as never,
+      holdoutIDs: undefined as never,
+      rules: [makeRule({ environments: [], passPercentage: 100 })],
+      tags: undefined as never,
+    })
+
+    expect(issuesOf([gate, healthyGate({ id: 'gate-2', rules: gate.rules })])).toStrictEqual([
+      'always_on',
+      'twin_gates',
+      'no_metadata',
+    ])
+  })
+
+  it('explains why an enabled gate without rules is always off', () => {
+    const [finding] = auditGates([healthyGate({ rules: [] })], 7)
+
+    expect(finding?.issues.find((issue) => issue.key === 'always_off')?.detail).toBe(
+      'Enabled but has no rules, so it always evaluates to false',
+    )
+  })
+
+  it('does not flag always_off when one rule still passes users', () => {
+    expect(issuesOf([twoRules({ passPercentage: 0 }, { passPercentage: 100 })])).not.toContain('always_off')
+  })
+
+  it('flags gates exactly at the threshold age', () => {
+    const gate = healthyGate({ createdTime: daysAgo(7), lastModifiedTime: daysAgo(7), type: 'TEMPORARY' })
+
+    expect(issuesOf([gate], 7)).toStrictEqual(expect.arrayContaining(['frozen', 'aging_temporary']))
+  })
+
+  it('does not age gates without timestamps, even with a zero-day threshold', () => {
+    const gate = healthyGate({ createdTime: null as never, lastModifiedTime: null, type: 'TEMPORARY' })
+
+    expect(issuesOf([gate], 0)).toStrictEqual([])
+  })
+
+  it('does not flag a young temporary gate', () => {
+    expect(issuesOf([healthyGate({ type: 'TEMPORARY' })], 30)).not.toContain('aging_temporary')
+  })
+
+  it('does not flag dev_only for a gate without rules', () => {
+    expect(issuesOf([healthyGate({ rules: [] }), healthyGate({ id: 'gate-2' })])).not.toContain('dev_only')
+  })
+
+  it('does not flag dev_only when one of several targeted environments is production', () => {
+    const gate = healthyGate({ rules: [makeRule({ environments: ['development', 'production'] })] })
+
+    expect(issuesOf([gate])).not.toContain('dev_only')
+  })
+
+  it('does not flag no_metadata for a gate with a description and no tags', () => {
+    expect(issuesOf([healthyGate({ tags: [] })])).not.toContain('no_metadata')
+  })
+
+  it('orders gates with equal issue counts by their single most severe issue', () => {
+    // Severities: no_traffic 2 and no_metadata 10, against frozen 3 and orphan 9.
+    const unused = healthyGate({ checksPerHour: 0, description: '', id: 'gate-a', name: 'z_gate', tags: [] })
+    const stale = healthyGate({
+      id: 'gate-b',
+      lastModifiedTime: daysAgo(30),
+      name: 'a_gate',
+      owner: undefined as never,
+      team: null,
+    })
+
+    expect(auditGates([stale, unused], 7).map((finding) => finding.gate.id)).toStrictEqual(['gate-a', 'gate-b'])
   })
 })
 

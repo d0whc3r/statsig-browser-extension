@@ -163,7 +163,8 @@ export const mockApi = async (page: Page, routes: MockRoute[]): Promise<MockApi>
           const ok = status >= httpOkMin && status < httpOkMax
           return {
             response: {
-              data: match.data,
+              // Same contract as entrypoints/background.ts: the raw response text.
+              body: match.data === undefined ? '' : JSON.stringify(match.data),
               headers: { 'content-type': 'application/json' },
               ok,
               status,

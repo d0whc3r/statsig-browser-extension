@@ -152,7 +152,9 @@ describe('gate Overrides Flow', () => {
     const { user } = renderWithProviders(<AppContent />)
 
     // Switch to Gates tab
-    await waitFor(() => expect(screen.getByText('Gates')).toBeInTheDocument())
+    await waitFor(() => {
+      expect(screen.getByText('Gates')).toBeInTheDocument()
+    })
     await user.click(screen.getByRole('tab', { name: /Gates/iu }))
 
     // Wait for gates to load and click one
@@ -181,7 +183,9 @@ describe('gate Overrides Flow', () => {
     const { user } = renderWithProviders(<AppContent />)
 
     // Navigate to overrides
-    await waitFor(() => expect(screen.getByText('Gates')).toBeInTheDocument())
+    await waitFor(() => {
+      expect(screen.getByText('Gates')).toBeInTheDocument()
+    })
     await user.click(screen.getByRole('tab', { name: /Gates/iu }))
     const gateRow = await screen.findByText('Test Gate 1')
     await user.click(gateRow.closest('tr')!)
@@ -212,11 +216,20 @@ describe('gate Overrides Flow', () => {
     const { user } = renderWithProviders(<AppContent />)
 
     // Navigate to overrides
-    await waitFor(() => expect(screen.getByText('Gates')).toBeInTheDocument())
+    await waitFor(() => {
+      expect(screen.getByText('Gates')).toBeInTheDocument()
+    })
     await user.click(screen.getByText('Gates'))
-    await waitFor(() => expect(screen.getByText('Test Gate 1')).toBeInTheDocument())
+    await waitFor(() => {
+      expect(screen.getByText('Test Gate 1')).toBeInTheDocument()
+    })
     await user.click(screen.getByText('Test Gate 1').closest('tr')!)
-    await waitFor(() => expect(screen.getByRole('tab', { name: /Overrides/iu })).toBeInTheDocument(), { timeout: 3000 })
+    await waitFor(
+      () => {
+        expect(screen.getByRole('tab', { name: /Overrides/iu })).toBeInTheDocument()
+      },
+      { timeout: 3000 },
+    )
     await user.click(screen.getByRole('tab', { name: /Overrides/iu }))
 
     // Click Add Manual

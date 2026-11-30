@@ -13,9 +13,9 @@ const HTTP_NOT_FOUND = 404
 const HTTP_SERVER_ERROR = 500
 
 const ERROR_MESSAGES: Record<number, string> = {
-  [HTTP_UNAUTHORIZED]: 'Invalid API Key. Please check your settings.',
   [HTTP_FORBIDDEN]: 'You do not have permission to perform this action.',
   [HTTP_NOT_FOUND]: 'The requested resource was not found.',
+  [HTTP_UNAUTHORIZED]: 'Invalid API Key. Please check your settings.',
 }
 
 function getErrorMessageFromResponse(response: { status: number; data?: unknown }): string | undefined {

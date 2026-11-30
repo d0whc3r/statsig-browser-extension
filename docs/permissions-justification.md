@@ -14,7 +14,7 @@ This permission is required to allow the extension to interact with the current 
 
 **Justification:**
 
-1.  `<all_urls>`: The extension is designed to work on _any_ web application that uses the Statsig SDK. Since Statsig is a general-purpose feature flagging platform, our users (developers) implement it on their own domains. We cannot predict which domains will use it, so we need access to all URLs to inject the content scripts that detect the SDK and facilitate debugging features (like overrides and experiment forcing) on the developer's application.
+1.  `<all_urls>`: The extension is designed to work on _any_ web application that uses the Statsig SDK. Since Statsig is a general-purpose feature flagging platform, our users (developers) implement it on their own domains. We cannot predict which domains will use it, so we need access to all URLs to run `browser.scripting.executeScript` on the active tab, which reads the SDK state and facilitates debugging features (like overrides and experiment forcing) on the developer's application.
 2.  `https://statsigapi.net/*`: This specific host permission is required to communicate with the Statsig API for:
     - Fetching current project configurations (gates, experiments, dynamic configs).
     - Applying overrides via the Statsig Console API (using the user's provided API key).
@@ -27,7 +27,7 @@ This permission is required to allow the extension to interact with the current 
 
 **Justification/Clarification:**
 The extension does **NOT** load, execute, or interpret any code hosted remotely (e.g., via CDN, external servers, or eval() of fetched strings).
-All scripts executed by the extension (including those injected via `browser.scripting.executeScript`) are fully bundled within the extension package itself (`storage-helper.js` and content scripts).
+All scripts executed by the extension (including those injected via `browser.scripting.executeScript`) are fully bundled within the extension package itself (`storage-helper.js` and the page reader functions).
 The use of `browser.scripting` is strictly limited to injecting these _local_, _bundled_ resources into the page context to interact with the page's DOM and `window` object (specifically to access `window.statsig`). No external JavaScript is ever retrieved or executed.
 
 ## Scripting

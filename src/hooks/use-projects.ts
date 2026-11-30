@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect } from 'react'
 
 import { fetchProjectFingerprint } from '@/src/handlers/project-fingerprint'
 import { useActiveTabOrigin } from '@/src/hooks/use-active-tab-origin'
 import { hasProjectFingerprint } from '@/src/lib/projects'
 import { useContextStore } from '@/src/store/use-context-store'
 import { useSettingsStore } from '@/src/store/use-settings-store'
+
+/** Keys whose identifiers were already looked up in this session, by either hook below. */
+const fingerprintRequested = new Set<string>()
 
 /**
  * Adds a project from its Console API key and caches the identifiers used to recognise it on a page.
@@ -22,6 +25,8 @@ export const useAddProject = () => {
 
   return useCallback(
     async (apiKey: string, pinOrigin = false) => {
+      // The store shows the new project before the save ends, so the backfill would look it up too.
+      fingerprintRequested.add(apiKey)
       const projectId = await addProject(apiKey)
       await updateProject(projectId, await fetchProjectFingerprint(apiKey))
       if (pinOrigin) {
@@ -40,13 +45,13 @@ export const useAddProject = () => {
 export const useBackfillProjectFingerprints = () => {
   const projects = useSettingsStore((state) => state.projects)
   const updateProject = useSettingsStore((state) => state.updateProject)
-  const attempted = useRef(new Set<string>())
-
   useEffect(() => {
-    const pending = projects.filter((project) => !hasProjectFingerprint(project) && !attempted.current.has(project.id))
+    const pending = projects.filter(
+      (project) => !hasProjectFingerprint(project) && !fingerprintRequested.has(project.apiKey),
+    )
 
     for (const project of pending) {
-      attempted.current.add(project.id)
+      fingerprintRequested.add(project.apiKey)
       void fetchProjectFingerprint(project.apiKey).then(async (fingerprint) => {
         if (fingerprint.clientKeys.length > 0 || fingerprint.gateHashes.length > 0) {
           await updateProject(project.id, fingerprint)

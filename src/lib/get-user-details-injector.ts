@@ -113,10 +113,6 @@ export const getUserDetailsFromPage = () => {
 
     // oxlint-disable-next-line unicorn/consistent-function-scoping
     function getUser(instance: StatsigInstance) {
-      if (!instance) {
-        return null
-      }
-
       // Try getCurrentUser()
       if (typeof instance.getCurrentUser === 'function') {
         return instance.getCurrentUser()

@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { Table, TableBody } from '@/src/components/ui/table'
 
 import { EntityTableBody } from './EntityTableBody'
-import { TableLoadingState } from './TableLoadingState'
 
 const HEADER_COLUMNS = [{ uid: 'name' }]
 const EMPTY_ITEMS: { id: string; name: string }[] = []
@@ -37,10 +36,12 @@ const renderBody = (props: Partial<Parameters<typeof EntityTableBody<{ id: strin
   )
 
 describe('entityTableBody', () => {
-  it('shows the loading state', () => {
-    const { container } = renderBody({ isLoading: true })
-    expect(container.querySelectorAll('tr').length).toBeGreaterThan(0)
-    expect(TableLoadingState).toBeDefined()
+  it('shows skeleton placeholders instead of rows or the empty text while loading', () => {
+    const { container } = renderBody({ isLoading: true, items: GATE_ITEMS })
+
+    expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(5)
+    expect(screen.queryByText('gate_one')).not.toBeInTheDocument()
+    expect(screen.queryByText('No feature gates found')).not.toBeInTheDocument()
   })
 
   it('shows an error with retry when errorTitle is set', async () => {

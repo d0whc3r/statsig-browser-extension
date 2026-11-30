@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser'
 import { defineBackground } from 'wxt/utils/define-background'
 
-import { apiKeyStorage } from '@/src/lib/storage'
+import { BUILD_ID, devLog } from '@/src/lib/debug'
 
 interface ApiRequestMessage {
   type: string
@@ -13,65 +13,63 @@ interface ApiRequestMessage {
   }
 }
 
+/** The only origin the Console API key may be sent to. Matches `API_BASE_URL` in the fetcher. */
+const STATSIG_API_ORIGIN = 'https://statsigapi.net'
+
 const isApiRequestMessage = (msg: unknown): msg is ApiRequestMessage =>
   typeof msg === 'object' && msg !== null && 'type' in msg
 
+const isStatsigApiUrl = (url: string) => URL.parse(url)?.origin === STATSIG_API_ORIGIN
+
+const proxyRequest = async ({ url, method, body, headers }: NonNullable<ApiRequestMessage['config']>) => {
+  devLog('background', `→ ${method ?? 'GET'} ${url}`)
+  try {
+    const response = await fetch(url, { body, headers, method })
+    // Raw text: the popup builds the Response and parses it, so a bare JSON string survives the trip.
+    const text = await response.text()
+
+    const responseHeaders: Record<string, string> = {}
+    response.headers.forEach((value, key) => {
+      responseHeaders[key] = value
+    })
+    devLog('background', `← ${response.status} ${url}`, {
+      bodyLength: text.length,
+      contentType: responseHeaders['content-type'],
+    })
+
+    return {
+      buildId: BUILD_ID,
+      response: {
+        body: text,
+        headers: responseHeaders,
+        ok: response.ok,
+        status: response.status,
+        statusText: response.statusText,
+        url: response.url,
+      },
+      success: true,
+    }
+  } catch (error) {
+    devLog('background', `✕ ${url}`, error)
+    return { buildId: BUILD_ID, error: error instanceof Error ? error.message : 'Network error', success: false }
+  }
+}
+
 export default defineBackground(() => {
+  devLog('background', `started, build ${BUILD_ID}`)
   // Listen for API requests from the popup/options pages
-  browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!isApiRequestMessage(message) || message.type !== 'API_REQUEST' || !message.config) {
       return false
     }
 
-    const { url, method, body, headers } = message.config
+    if (sender.id !== browser.runtime.id || !isStatsigApiUrl(message.config.url)) {
+      devLog('background', `blocked ${message.config.url}`, { senderId: sender.id })
+      sendResponse({ error: 'Request blocked', success: false })
+      return false
+    }
 
-    // Perform the fetch request
-    void apiKeyStorage.getValue().then((apiKey: string | null) => {
-      const finalHeaders = { ...headers }
-      if (apiKey && !new Headers(finalHeaders).has('STATSIG-API-KEY')) {
-        // Remove quotes if present (legacy support)
-        finalHeaders['STATSIG-API-KEY'] = apiKey.replaceAll('"', '')
-      }
-
-      fetch(url, {
-        body,
-        headers: finalHeaders,
-        method,
-      })
-        .then(async (response) => {
-          const responseData = await response.text().then((text) => {
-            try {
-              return JSON.parse(text)
-            } catch {
-              return text
-            }
-          })
-
-          const responseHeaders: Record<string, string> = {}
-          response.headers.forEach((value, key) => {
-            responseHeaders[key] = value
-          })
-
-          sendResponse({
-            response: {
-              data: responseData,
-              headers: responseHeaders,
-              ok: response.ok,
-              status: response.status,
-              statusText: response.statusText,
-              url: response.url,
-            },
-            success: true,
-          })
-        })
-        .catch((error: unknown) => {
-          const errorMessage = error instanceof Error ? error.message : 'Network error'
-          sendResponse({
-            error: errorMessage,
-            success: false,
-          })
-        })
-    })
+    void proxyRequest(message.config).then(sendResponse)
 
     // Keep the message channel open until the async sendResponse above fires.
     return true

@@ -4,7 +4,8 @@ import type { StatsigProject } from '@/src/lib/projects'
 
 /**
  * Console API key of the active project. Derived from {@link projectsStorage} plus
- * {@link activeProjectIdStorage}; the background script reads it to authorize API requests.
+ * {@link activeProjectIdStorage}; extension pages watch it to tell a finished project
+ * switch from one in progress, and it seeds the first project when migrating a legacy setup.
  */
 export const apiKeyStorage = storage.defineItem<string>('local:statsig-console-api-key', {
   fallback: '',

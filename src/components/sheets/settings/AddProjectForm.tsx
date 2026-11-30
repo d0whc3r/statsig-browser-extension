@@ -14,6 +14,27 @@ interface AddProjectFormProps {
   pinOrigin?: boolean
 }
 
+type LoginResult = Awaited<ReturnType<typeof initialLogin>>
+
+const toErrorMessage = (error: unknown) => (error instanceof Error ? error.message : 'An unknown error occurred')
+
+/** The reason Statsig refused the key, or undefined when Statsig accepted it. */
+const getLoginError = (result: LoginResult) =>
+  result.success && !result.error ? undefined : (result.error ?? 'The API key was rejected by Statsig')
+
+/** The reason the typed key cannot be added, or undefined when it can be sent to Statsig. */
+const validateApiKey = (value: string, configuredKeys: string[], pinOrigin: boolean) => {
+  if (!value.startsWith('console-')) {
+    return 'API key should start with "console-"'
+  }
+  /* In the page gate, entering a configured key again means "this site is that project", which
+   * pins the site instead of being rejected. */
+  if (!pinOrigin && configuredKeys.includes(value)) {
+    return 'That project is already configured'
+  }
+  return null
+}
+
 export function AddProjectForm({ pinOrigin = false }: Readonly<AddProjectFormProps>) {
   const projects = useSettingsStore((state) => state.projects)
   const addProject = useAddProject()
@@ -25,16 +46,19 @@ export function AddProjectForm({ pinOrigin = false }: Readonly<AddProjectFormPro
   const { isPending, mutate } = useMutation({
     mutationFn: initialLogin,
     onError: (mutationError) => {
-      setError(mutationError instanceof Error ? mutationError.message : 'An unknown error occurred')
+      setError(toErrorMessage(mutationError))
     },
-    onSuccess: (data, variables) => {
-      if (!data.success || data.error) {
-        setError(data.error ?? 'The API key was rejected by Statsig')
+    // The mutation stays pending until the project is saved; a save failure reaches onError.
+    onSuccess: async (data, variables) => {
+      const loginError = getLoginError(data)
+      if (loginError) {
+        setError(loginError)
         return
       }
 
+      await addProject(variables, pinOrigin)
       setApiKey('')
-      void addProject(variables, pinOrigin).then(() => queryClient.invalidateQueries())
+      void queryClient.invalidateQueries()
     },
   })
 
@@ -45,14 +69,13 @@ export function AddProjectForm({ pinOrigin = false }: Readonly<AddProjectFormPro
 
   const handleAdd = useCallback(() => {
     const value = apiKey.trim()
-    if (!value.startsWith('console-')) {
-      setError('API key should start with "console-"')
-      return
-    }
-    /* In the page gate, entering a configured key again means "this site is that project", which
-     * pins the site instead of being rejected. */
-    if (!pinOrigin && projects.some((project) => project.apiKey === value)) {
-      setError('That project is already configured')
+    const validationError = validateApiKey(
+      value,
+      projects.map((project) => project.apiKey),
+      pinOrigin,
+    )
+    if (validationError) {
+      setError(validationError)
       return
     }
     mutate(value)

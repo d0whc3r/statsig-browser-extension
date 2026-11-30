@@ -1,4 +1,6 @@
-import { QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
+
+import { describeError, devLog } from '@/src/lib/debug'
 
 const ONE_SECOND_IN_MS = 1000
 const ONE_MINUTE_IN_SECONDS = 60
@@ -16,4 +18,15 @@ export const queryClient = new QueryClient({
       staleTime: STALE_TIME_MINUTES * ONE_MINUTE_IN_MS,
     },
   },
+  // Every error the UI shows passes here; in development log its full cause chain.
+  mutationCache: new MutationCache({
+    onError: (error) => {
+      devLog('mutation', `failed: ${error.message}`, describeError(error))
+    },
+  }),
+  queryCache: new QueryCache({
+    onError: (error, query) => {
+      devLog('query', `failed: ${error.message}`, { errors: describeError(error), key: query.queryKey })
+    },
+  }),
 })

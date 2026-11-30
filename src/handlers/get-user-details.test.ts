@@ -37,13 +37,42 @@ describe('user details handler', () => {
     })
   })
 
-  it('returns undefined when the injected script has no result', async () => {
-    executeScriptMock.mockResolvedValue([{ result: undefined }])
+  it('drops a page payload that does not have the expected shape', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    executeScriptMock.mockResolvedValue([{ result: { user: 'not-an-object' } }])
+
+    await expect(getUserDetails(3)).resolves.toBeUndefined()
+    expect(errorSpy).not.toHaveBeenCalled()
+  })
+
+  it('keeps detected keys that have the expected shape', async () => {
+    const keys = { gateHashes: ['1'], hashedSdkKeys: ['2'], sdkKeys: ['client-a'] }
+    executeScriptMock.mockResolvedValue([{ result: { keys, user: { userID: 'u1' } } }])
+
+    await expect(getUserDetails(4)).resolves.toStrictEqual({ keys, user: { userID: 'u1' } })
+  })
+
+  it('drops detected keys whose lists are not string arrays but keeps the user', async () => {
+    executeScriptMock.mockResolvedValue([
+      { result: { keys: { gateHashes: [], hashedSdkKeys: [1], sdkKeys: [] }, user: { userID: 'u1' } } },
+    ])
+
+    await expect(getUserDetails(4)).resolves.toStrictEqual({ user: { userID: 'u1' } })
+  })
+
+  it.each([
+    ['no result', [{ result: undefined }]],
+    ['no frame', []],
+  ])('returns undefined when the injected script gives %s', async (_label, frames) => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    executeScriptMock.mockResolvedValue(frames)
 
     await expect(getUserDetails(7)).resolves.toBeUndefined()
+    expect(errorSpy).not.toHaveBeenCalled()
   })
 
   it('returns undefined for restricted about:blank tabs', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     executeScriptMock.mockRejectedValue(
       new Error(
         'Cannot access contents of url "about:blank". Extension manifest must request permission to access this host.',
@@ -51,6 +80,19 @@ describe('user details handler', () => {
     )
 
     await expect(getUserDetails(9)).resolves.toBeUndefined()
+    expect(errorSpy).not.toHaveBeenCalled()
+  })
+
+  it('returns undefined without logging for pages the extension may not script', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    executeScriptMock.mockRejectedValue(
+      new Error(
+        'Cannot access contents of the page. Extension manifest must request permission to access the respective host.',
+      ),
+    )
+
+    await expect(getUserDetails(11)).resolves.toBeUndefined()
+    expect(errorSpy).not.toHaveBeenCalled()
   })
 
   it('logs and returns undefined for unexpected errors', async () => {

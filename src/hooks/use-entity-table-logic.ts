@@ -48,6 +48,15 @@ const TABLE_ID_BY_ENTITY = {
 
 const NO_FACETS = [] as const
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+const asPaginationData = <T>(data: unknown) => data as PaginationData<T> | undefined
+
+const getEntities = <T>(data: unknown): T[] =>
+  asPaginationData<T>(data)?.pages?.flatMap((page) => page?.data ?? []) ?? []
+
+/** Total item count that the server reports, or 0 when it reports none. */
+const getTotalServerItems = (data: unknown): number => asPaginationData(data)?.pages?.[0]?.pagination?.totalItems ?? 0
+
 export function useEntityTableLogic<T extends { id: string }>({
   data,
   isLoading,
@@ -62,17 +71,8 @@ export function useEntityTableLogic<T extends { id: string }>({
   fusedKeys,
   entityType,
 }: UseEntityTableLogicProps<T>) {
-  const entities = useMemo<T[]>(() => {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pData = data as PaginationData<T>
-    return pData?.pages?.flatMap((page) => page?.data ?? []) ?? []
-  }, [data])
-
-  const totalServerItems = useMemo(() => {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const pData = data as PaginationData<T>
-    return pData?.pages?.[0]?.pagination?.totalItems ?? 0
-  }, [data])
+  const entities = useMemo(() => getEntities<T>(data), [data])
+  const totalServerItems = getTotalServerItems(data)
 
   const {
     facetFilters,

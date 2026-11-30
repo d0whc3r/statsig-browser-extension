@@ -1,29 +1,18 @@
 import wretch from 'wretch'
 import { browser } from 'wxt/browser'
 
+import { BUILD_ID, devLog } from '@/src/lib/debug'
 import { useSettingsStore } from '@/src/store/use-settings-store'
 
 /** @internal Referenced by unit tests; used by the wretch client below. */
 export const API_BASE_URL = 'https://statsigapi.net/console/v1'
 
-const getRequestUrl = (url: RequestInfo | URL): string => {
-  if (typeof url === 'string') {
-    return url
-  }
-  if (url instanceof URL) {
-    return url.href
-  }
-  if (url instanceof Request) {
-    return url.url
-  }
-  throw new TypeError('Unsupported request URL type')
-}
-
 interface ExtMessageResponse {
   success: boolean
+  buildId?: string
   error?: string
   response?: {
-    data: unknown
+    body: string
     headers: HeadersInit
     status: number
     statusText: string
@@ -47,16 +36,57 @@ const getProjectRequestHeaders = (headers?: HeadersInit): HeadersInit | undefine
     : headers
 }
 
-const customFetch = async (url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+const HTTP_NO_CONTENT = 204
+const HTTP_RESET_CONTENT = 205
+const HTTP_NOT_MODIFIED = 304
+/** Statuses whose Response must have a null body; the constructor throws on any other body. */
+const NULL_BODY_STATUSES = new Set([HTTP_NO_CONTENT, HTTP_RESET_CONTENT, HTTP_NOT_MODIFIED])
+
+const parseBody = (text: string): unknown => {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return text
+  }
+}
+
+/** Development only: shows what the popup got from the background, and flags a stale background. */
+const logBridgeAnswer = (url: string, method: string | undefined, response: unknown) => {
+  const answer = isExtMessageResponse(response) ? response : undefined
+  devLog('fetch', `${method ?? 'GET'} ${url}`, {
+    backgroundBuild: answer?.buildId,
+    bodyType: typeof answer?.response?.body,
+    popupBuild: BUILD_ID,
+    received: response,
+  })
+  if (answer && answer.buildId !== BUILD_ID) {
+    devLog('fetch', 'background build differs from popup build: the browser runs an older background', {
+      backgroundBuild: answer.buildId,
+      popupBuild: BUILD_ID,
+    })
+  }
+}
+
+/** Rebuilds the API response in the popup; `_data` keeps the parsed body for error messages. */
+const buildResponse = (body: string, init: { headers: HeadersInit; status: number; statusText: string }) =>
+  Object.assign(
+    new Response(NULL_BODY_STATUSES.has(init.status) ? null : body, { ...init, headers: new Headers(init.headers) }),
+    { _data: parseBody(body) },
+  )
+
+// Wretch always passes the URL as a string and an init object.
+const customFetch = async (url: string, init: RequestInit): Promise<Response> => {
   const response: unknown = await browser.runtime.sendMessage({
     config: {
-      body: init?.body,
-      headers: getProjectRequestHeaders(init?.headers),
-      method: init?.method,
-      url: getRequestUrl(url),
+      body: init.body,
+      headers: getProjectRequestHeaders(init.headers),
+      method: init.method,
+      url,
     },
     type: 'API_REQUEST',
   })
+
+  logBridgeAnswer(url, init.method, response)
 
   if (!isExtMessageResponse(response)) {
     throw new TypeError('Invalid response from background script')
@@ -66,26 +96,13 @@ const customFetch = async (url: RequestInfo | URL, init?: RequestInit): Promise<
     throw new TypeError(response.error ?? 'Unknown error')
   }
 
-  const { data, headers, status, statusText } = response.response
+  const { body, headers, status, statusText } = response.response
+  if (typeof body !== 'string') {
+    // Popup and background ship together, but the browser can keep an older background running.
+    throw new TypeError('The extension background is out of date. Please reload the extension.')
+  }
 
-  // Convert data back to string for Response body if it's an object
-  const body = typeof data === 'string' ? data : JSON.stringify(data)
-
-  const responseObj = new Response(body, {
-    headers: new Headers(headers),
-    status,
-    statusText,
-  })
-
-  // Attach the parsed data to the response object for synchronous access in error handling
-  Object.defineProperty(responseObj, '_data', {
-    configurable: true,
-    enumerable: true,
-    value: data,
-    writable: true,
-  })
-
-  return responseObj
+  return buildResponse(body, { headers, status, statusText })
 }
 
 export const api = wretch(API_BASE_URL).fetchPolyfill(customFetch)

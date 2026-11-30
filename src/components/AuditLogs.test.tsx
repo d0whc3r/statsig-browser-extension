@@ -102,4 +102,46 @@ describe('auditLogs', () => {
     expect(screen.getByText('Gate 30')).toBeInTheDocument()
     expect(screen.queryByText('Gate 40')).not.toBeInTheDocument()
   })
+
+  it('refreshes, loads more, and changes page, page size, and action filter', async () => {
+    const refetch = vi.fn().mockResolvedValue(null)
+    const fetchNextPage = vi.fn().mockResolvedValue(null)
+    const logs = Array.from({ length: 30 }, (_value, index) => ({
+      ...mockAuditLogs[0],
+      actionType: 'gate::created',
+      id: `log-${index}`,
+      name: `Gate ${index}`,
+    }))
+    useAuditLogs.mockReturnValue({
+      data: { pages: [{ data: logs }, { data: undefined }] },
+      fetchNextPage,
+      hasNextPage: true,
+      isFetching: false,
+      isFetchingNextPage: false,
+      isLoading: false,
+      refetch,
+    })
+
+    const { user } = renderWithProviders(<AuditLogs />)
+
+    await user.click(screen.getByRole('button', { name: /Refresh/u }))
+    expect(refetch).toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Load More' }))
+    expect(fetchNextPage).toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: '3' }))
+    expect(screen.getByText('Gate 20')).toBeInTheDocument()
+    expect(useUiPreferencesStore.getState().auditLogs.page).toBe(3)
+
+    await user.click(screen.getByRole('combobox', { name: 'Rows per page' }))
+    await user.click(await screen.findByRole('option', { name: '25' }))
+    expect(useUiPreferencesStore.getState().auditLogs).toMatchObject({ page: 1, rowsPerPage: 25 })
+    expect(screen.getByText('Gate 24')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('combobox', { name: 'Filter by action' }))
+    await user.click(await screen.findByRole('option', { name: /Delete/u }))
+    expect(useUiPreferencesStore.getState().auditLogs.actionFilter).toBe('delete')
+    expect(screen.queryByText('Gate 0')).not.toBeInTheDocument()
+  })
 })

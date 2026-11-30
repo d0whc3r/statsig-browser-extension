@@ -41,4 +41,6 @@ export default defineConfig({
     permissions: ['storage', 'scripting', 'activeTab'],
   }),
   modules: ['@wxt-dev/module-react'],
+  // One stamp per build, shared by popup and background, so a stale background is detectable.
+  vite: () => ({ define: { __BUILD_ID__: JSON.stringify(new Date().toISOString()) } }),
 })

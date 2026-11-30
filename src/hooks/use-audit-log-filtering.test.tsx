@@ -65,7 +65,7 @@ describe('useAuditLogFiltering', () => {
   })
 
   it('falls through to all logs for an unknown filter', () => {
-    const { result } = renderHook(() => useAuditLogFiltering(logs, '', 'unknown-filter'))
+    const { result } = renderHook(() => useAuditLogFiltering(logs, '', 'constructor'))
     expect(result.current).toHaveLength(logs.length)
   })
 

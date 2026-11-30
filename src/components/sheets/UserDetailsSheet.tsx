@@ -10,7 +10,7 @@ import { useUserDetails } from '@/src/hooks/use-user-details'
 import { useContextStore } from '@/src/store/use-context-store'
 import { useUIStore } from '@/src/store/use-ui-store'
 
-/** The content script answers from cache in a few ms, so hold the spinner long enough to be noticed. */
+/** Reading the page takes a few ms, so hold the spinner long enough to be noticed. */
 const MIN_FEEDBACK_MS = 400
 
 export function UserDetailsSheet() {

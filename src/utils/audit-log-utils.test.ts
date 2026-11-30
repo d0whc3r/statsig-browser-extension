@@ -46,6 +46,10 @@ describe('audit-log-utils', () => {
     expect(value.getSeconds()).toBe(56)
   })
 
+  it('keeps the time zone of an ISO-style time', () => {
+    expect(getDateFromAuditLog('2024-10-01', '12:34:56Z').toISOString()).toBe('2024-10-01T12:34:56.000Z')
+  })
+
   it('falls back to current date when value is invalid', () => {
     const value = getDateFromAuditLog('invalid-date', 'invalid-time')
     expect(value.toISOString()).toBe('2025-01-01T10:00:00.000Z')

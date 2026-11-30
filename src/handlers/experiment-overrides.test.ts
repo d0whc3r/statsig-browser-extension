@@ -2,140 +2,105 @@ import { beforeEach, vi, describe, expect, it } from 'vitest'
 
 import type { ExperimentOverridesResponse } from '@/src/types/statsig'
 
+import { API_BASE_URL } from '@/src/lib/fetcher'
+
 import { deleteExperimentOverrides, updateExperimentOverrides } from './experiment-overrides'
 
-const { apiMock, posterMock } = vi.hoisted(() => ({
-  apiMock: {
-    delete: vi.fn(),
-    json: vi.fn(),
-    url: vi.fn(),
-  },
-  posterMock: vi.fn(),
+const { sendMessageMock } = vi.hoisted(() => ({
+  sendMessageMock: vi.fn(),
 }))
 
-vi.mock('@/src/lib/fetcher', () => ({
-  api: apiMock,
-  poster: posterMock,
+vi.mock(import('wxt/browser'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  browser: {
+    runtime: {
+      sendMessage: sendMessageMock,
+    },
+  } as any,
 }))
+
+const respond = (status: number, data: unknown) =>
+  sendMessageMock.mockResolvedValue({
+    response: { body: JSON.stringify(data), headers: { 'content-type': 'application/json' }, status, statusText: '' },
+    success: true,
+  })
+
+const sentRequest = () => {
+  const [[message]] = sendMessageMock.mock.calls as [[{ config: { body: string; method: string; url: string } }]]
+  return { ...message.config, body: JSON.parse(message.config.body) }
+}
+
+const overrides: ExperimentOverridesResponse = {
+  overrides: [{ groupID: 'Control', name: 'gate_1', type: 'gate' }],
+  userIDOverrides: [{ environment: 'Production', groupID: 'Test', ids: ['user_123'], unitType: 'userID' }],
+}
 
 describe('experiment-overrides handler', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    sendMessageMock.mockReset()
   })
 
   describe('updateExperimentOverrides', () => {
-    it('should successfully update experiment overrides', async () => {
-      const mockOverrides: ExperimentOverridesResponse = {
-        overrides: [{ groupID: 'Control', name: 'gate_1', type: 'gate' }],
-        userIDOverrides: [{ environment: 'Production', groupID: 'Test', ids: ['user_123'], unitType: 'userID' }],
-      }
-      posterMock.mockResolvedValue({
-        data: mockOverrides,
-        message: 'Success',
-      })
+    it('posts the overrides and returns the saved overrides', async () => {
+      respond(200, { data: overrides, message: 'Success' })
 
-      const result = await updateExperimentOverrides({
-        experimentId: 'exp_123',
-        overrides: mockOverrides,
-      })
+      await expect(updateExperimentOverrides({ experimentId: 'exp_123', overrides })).resolves.toStrictEqual(overrides)
 
-      expect(result).toStrictEqual(mockOverrides)
-      expect(posterMock).toHaveBeenCalledWith('/experiments/exp_123/overrides', mockOverrides)
+      expect(sentRequest()).toMatchObject({
+        body: overrides,
+        method: 'POST',
+        url: `${API_BASE_URL}/experiments/exp_123/overrides`,
+      })
     })
 
-    it('should throw error when update fails', async () => {
-      posterMock.mockRejectedValue(new Error('Forbidden'))
+    it('throws a readable message and keeps the original error as cause', async () => {
+      respond(403, {})
 
-      await expect(
-        updateExperimentOverrides({
-          experimentId: 'exp_123',
-          overrides: {} as ExperimentOverridesResponse,
-        }),
-      ).rejects.toThrow('Forbidden')
-    })
+      const error: unknown = await updateExperimentOverrides({ experimentId: 'exp_123', overrides }).catch(
+        (error_: unknown) => error_,
+      )
 
-    it('should include original error as cause', async () => {
-      const originalError = new Error('Network Error')
-      posterMock.mockRejectedValue(originalError)
-
-      await expect(
-        updateExperimentOverrides({
-          experimentId: 'exp_123',
-          overrides: {} as ExperimentOverridesResponse,
-        }),
-      ).rejects.toMatchObject({
-        cause: originalError,
-        message: 'Network Error',
-      })
+      expect(error).toBeInstanceOf(Error)
+      expect((error as Error).message).toBe('You do not have permission to perform this action.')
+      expect((error as Error).cause).toMatchObject({ status: 403 })
     })
   })
 
   describe('deleteExperimentOverrides', () => {
-    it('should successfully delete experiment overrides', async () => {
-      const mockOverrides: ExperimentOverridesResponse = {
-        overrides: [],
-        userIDOverrides: [],
-      }
+    it('sends DELETE with the overrides to remove and returns the remaining overrides', async () => {
+      const remaining: ExperimentOverridesResponse = { overrides: [], userIDOverrides: [] }
+      const toRemove = { userIDOverrides: overrides.userIDOverrides }
+      respond(200, { data: remaining, message: 'Deleted' })
 
-      const mockJsonAfterDelete = vi.fn().mockResolvedValue({
-        data: mockOverrides,
-        message: 'Deleted',
+      await expect(deleteExperimentOverrides({ experimentId: 'exp_123', overrides: toRemove })).resolves.toStrictEqual(
+        remaining,
+      )
+
+      expect(sentRequest()).toStrictEqual({
+        body: toRemove,
+        headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
+        method: 'DELETE',
+        url: `${API_BASE_URL}/experiments/exp_123/overrides`,
       })
-      const mockDelete = vi.fn().mockReturnValue({ json: mockJsonAfterDelete })
-      const mockJsonBeforeDelete = vi.fn().mockReturnValue({ delete: mockDelete })
-      const mockUrl = vi.fn().mockReturnValue({ json: mockJsonBeforeDelete })
-
-      apiMock.url = mockUrl
-      apiMock.json = mockJsonBeforeDelete
-      apiMock.delete = mockDelete
-
-      const result = await deleteExperimentOverrides({
-        experimentId: 'exp_123',
-        overrides: { userIDOverrides: [] },
-      })
-
-      expect(result).toStrictEqual(mockOverrides)
-      expect(mockUrl).toHaveBeenCalledWith('/experiments/exp_123/overrides')
     })
 
-    it('should throw error when delete fails', async () => {
-      const mockJsonAfterDelete = vi.fn().mockRejectedValue(new Error('Not Found'))
-      const mockDelete = vi.fn().mockReturnValue({ json: mockJsonAfterDelete })
-      const mockJsonBeforeDelete = vi.fn().mockReturnValue({ delete: mockDelete })
-      const mockUrl = vi.fn().mockReturnValue({ json: mockJsonBeforeDelete })
+    it('throws a readable message and keeps the original error as cause', async () => {
+      respond(404, {})
 
-      apiMock.url = mockUrl
-      apiMock.json = mockJsonBeforeDelete
-      apiMock.delete = mockDelete
+      const error: unknown = await deleteExperimentOverrides({ experimentId: 'nonexistent', overrides: {} }).catch(
+        (error_: unknown) => error_,
+      )
 
-      await expect(
-        deleteExperimentOverrides({
-          experimentId: 'nonexistent',
-          overrides: {},
-        }),
-      ).rejects.toThrow('Not Found')
+      expect((error as Error).message).toBe('The requested resource was not found.')
+      expect((error as Error).cause).toMatchObject({ status: 404 })
     })
 
-    it('should include original error as cause on delete failure', async () => {
-      const originalError = new Error('Server Error')
-      const mockJsonAfterDelete = vi.fn().mockRejectedValue(originalError)
-      const mockDelete = vi.fn().mockReturnValue({ json: mockJsonAfterDelete })
-      const mockJsonBeforeDelete = vi.fn().mockReturnValue({ delete: mockDelete })
-      const mockUrl = vi.fn().mockReturnValue({ json: mockJsonBeforeDelete })
+    it('throws the background error when the request never reaches the API', async () => {
+      sendMessageMock.mockResolvedValue({ error: 'Network Error', success: false })
 
-      apiMock.url = mockUrl
-      apiMock.json = mockJsonBeforeDelete
-      apiMock.delete = mockDelete
-
-      await expect(
-        deleteExperimentOverrides({
-          experimentId: 'exp_123',
-          overrides: {},
-        }),
-      ).rejects.toMatchObject({
-        cause: originalError,
-        message: 'Server Error',
-      })
+      await expect(deleteExperimentOverrides({ experimentId: 'exp_123', overrides: {} })).rejects.toThrow(
+        'Network Error',
+      )
     })
   })
 })

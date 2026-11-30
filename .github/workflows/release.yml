@@ -6,9 +6,7 @@ on:
       - main
 
 permissions:
-  contents: write # for semantic-release to push tags and releases
-  issues: write # for semantic-release to comment on issues
-  pull-requests: write # for semantic-release to comment on PRs
+  contents: read
 
 # Queue releases instead of cancelling: killing semantic-release mid-publish
 # can leave a tag pushed without its GitHub release.
@@ -29,6 +27,9 @@ jobs:
 
       - name: Lint
         run: pnpm lint
+
+      - name: Type-check
+        run: pnpm type-check
 
       - name: Test
         run: pnpm vitest run --reporter=dot --silent --coverage.reporter=lcovonly
@@ -71,6 +72,10 @@ jobs:
     name: Release
     needs: [test, e2e]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # for semantic-release to push tags and releases
+      issues: write # for semantic-release to comment on issues
+      pull-requests: write # for semantic-release to comment on PRs
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

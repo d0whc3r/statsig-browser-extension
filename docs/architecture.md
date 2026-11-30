@@ -18,7 +18,7 @@ Technical reference for the extension internals. For setup, commit conventions, 
 
 ## Project Structure
 
-- `entrypoints/`: Extension entry points (`popup/index.html`, `background.ts`, `content.ts`, `statsig-detector.ts`)
+- `entrypoints/`: Extension entry points (`popup/index.html`, `background.ts`)
 - `src/components/`: React components
   - `audit-logs/`: Audit log list, filters, and row components
   - `common/`: Shared components (context cards, override forms, dialogs, tables)

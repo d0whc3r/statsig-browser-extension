@@ -61,7 +61,6 @@ export const seedPinnedProject = async ([storageKey, apiKey, origin]: [string, s
   }
   await local.clear()
   await local.set({
-    [storageKey]: apiKey,
     'statsig-active-project-id': 'e2e-project',
     'statsig-projects': [
       {
@@ -73,6 +72,7 @@ export const seedPinnedProject = async ([storageKey, apiKey, origin]: [string, s
         origins: [origin],
       },
     ],
+    [storageKey]: apiKey,
   })
 }
 

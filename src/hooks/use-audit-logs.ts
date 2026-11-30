@@ -1,30 +1,11 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 
-import type { PaginatedResponse } from '@/src/lib/pagination'
-
 import { useSettingsStorage } from '@/src/hooks/use-settings-storage'
-import { fetcher } from '@/src/lib/fetcher'
-import { getNextPageParam } from '@/src/lib/pagination'
-import { handleApiError } from '@/src/lib/utils'
+import { fetchPage, getNextPageParam } from '@/src/lib/pagination'
 
 import type { AuditLog } from '../types/statsig'
 
 const PAGE_LIMIT = 50
-
-/**
- * Fetches a single page of audit logs from the Statsig API.
- *
- * @param page - The page number to fetch
- * @returns A promise resolving to the paginated audit logs response
- * @throws Error if the fetch fails
- */
-const fetchAuditLogsPage = async (page: number): Promise<PaginatedResponse<AuditLog>> => {
-  try {
-    return await fetcher<PaginatedResponse<AuditLog>>(`/audit_logs?limit=${PAGE_LIMIT}&page=${page}`)
-  } catch (error) {
-    throw new Error(handleApiError(error), { cause: error })
-  }
-}
 
 /**
  * React Query hook to fetch audit logs using infinite scrolling.
@@ -39,7 +20,7 @@ export const useAuditLogs = () => {
     enabled: Boolean(apiKey),
     getNextPageParam,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => fetchAuditLogsPage(pageParam),
+    queryFn: ({ pageParam }) => fetchPage<AuditLog>('/audit_logs', PAGE_LIMIT, pageParam),
     queryKey: ['audit-logs'],
   })
 }

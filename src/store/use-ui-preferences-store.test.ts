@@ -82,6 +82,52 @@ describe('useUiPreferencesStore', () => {
     expect(state.setActiveTab).toBeTypeOf('function')
   })
 
+  it('replaces stored values of the wrong type or range with the defaults', async () => {
+    await storage.setItem(UI_PREFERENCES_STORAGE_KEY, {
+      state: {
+        activeTab: 'not-a-tab',
+        auditLogs: { actionFilter: 3, filterValue: 'kept', page: 0, rowsPerPage: 50 },
+        tables: {
+          experiments: 'not-a-table',
+          featureGates: {
+            facetFilters: { tags: [1] },
+            page: -2,
+            rowsPerPage: '10',
+            sorting: [{ desc: 'yes', id: 'name' }],
+            visibleColumns: 'name',
+          },
+        },
+      },
+      version: 1,
+    })
+
+    await useUiPreferencesStore.persist.rehydrate()
+
+    const state = useUiPreferencesStore.getState()
+    expect(state.activeTab).toBe(DEFAULT_UI_PREFERENCES.activeTab)
+    expect(state.auditLogs).toStrictEqual({
+      ...DEFAULT_UI_PREFERENCES.auditLogs,
+      filterValue: 'kept',
+      rowsPerPage: 50,
+    })
+    expect(state.tables.experiments).toStrictEqual(DEFAULT_UI_PREFERENCES.tables.experiments)
+    expect(state.tables.featureGates).toStrictEqual(DEFAULT_UI_PREFERENCES.tables.featureGates)
+  })
+
+  it('keeps the defaults when the stored tables and audit log settings are not objects', async () => {
+    await storage.setItem(UI_PREFERENCES_STORAGE_KEY, {
+      state: { activeTab: 'experiments', auditLogs: [], tables: null },
+      version: 1,
+    })
+
+    await useUiPreferencesStore.persist.rehydrate()
+
+    const state = useUiPreferencesStore.getState()
+    expect(state.activeTab).toBe('experiments')
+    expect(state.auditLogs).toStrictEqual(DEFAULT_UI_PREFERENCES.auditLogs)
+    expect(state.tables).toStrictEqual(DEFAULT_UI_PREFERENCES.tables)
+  })
+
   it('migrates legacy per-table storage keys into the single preferences blob', async () => {
     await storage.removeItem(UI_PREFERENCES_STORAGE_KEY)
     await storage.setItem('local:feature-gate-table-filter-value', 'legacy-gate')

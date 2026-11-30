@@ -12,14 +12,13 @@ import { useSortedTable } from '@/src/hooks/use-sorted-table'
 
 import { ExperimentOverrideRow } from './ExperimentOverrideRow'
 import { OverrideRow } from './OverrideRow'
+import { groupLabel } from './OverrideRowCells'
 
 type UserOverrideItem = UserIDOverride & { isCurrentUser?: boolean }
 
 const getUserOverrideRowId = (override: UserOverrideItem) => `${override.groupID}-${override.ids?.join(',')}`
 const getExperimentOverrideRowId = (override: ExperimentOverride) =>
   `${override.type}-${override.name}-${override.groupID}`
-
-const groupLabel = (groups: Group[], groupID: string) => groups.find((group) => group.id === groupID)?.name ?? groupID
 
 interface UserOverridesTableProps {
   canEdit: boolean
