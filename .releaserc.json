@@ -5,15 +5,9 @@
     "@semantic-release/release-notes-generator",
     "@semantic-release/changelog",
     [
-      "@semantic-release/npm",
-      {
-        "npmPublish": false
-      }
-    ],
-    [
       "@semantic-release/exec",
       {
-        "prepareCmd": "pnpm zip:chrome && pnpm zip:firefox"
+        "prepareCmd": "node -e \"const fs=require('node:fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.argv[1];fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n')\" ${nextRelease.version} && pnpm zip:chrome && pnpm zip:firefox"
       }
     ],
     [
