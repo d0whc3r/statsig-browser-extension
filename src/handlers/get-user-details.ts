@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser'
+import { z } from 'zod'
 
 import type { DetectedStatsigKeys } from '../lib/projects'
 import type { StatsigUser } from '../types/statsig'
@@ -13,6 +14,27 @@ export interface UserDetails {
   keys?: DetectedStatsigKeys
 }
 
+const stringList = z.array(z.string())
+const keysSchema = z.object({ gateHashes: stringList, hashedSdkKeys: stringList, sdkKeys: stringList })
+
+/** Page data is untrusted: parse it once here so every consumer can rely on its shape. */
+const pageDetailsSchema = z.object({
+  context: z.record(z.string(), z.unknown()).nullish(),
+  keys: z.unknown().optional(),
+  user: z.looseObject({}),
+})
+
+const parsePageDetails = (value: unknown): UserDetails | undefined => {
+  const parsed = pageDetailsSchema.safeParse(value)
+  if (!parsed.success) {
+    return undefined
+  }
+  const { context, user } = parsed.data
+  // Malformed keys only disable project matching; the user is still worth showing.
+  const keys = keysSchema.safeParse(parsed.data.keys)
+  return { ...(context && { context }), ...(keys.success && { keys: keys.data }), user }
+}
+
 export const getUserDetails = async (tabId: number): Promise<UserDetails | undefined> => {
   try {
     const [result] = await browser.scripting.executeScript({
@@ -22,11 +44,11 @@ export const getUserDetails = async (tabId: number): Promise<UserDetails | undef
     })
 
     if (result?.result) {
-      return result.result
+      return parsePageDetails(result.result)
     }
   } catch (error) {
-    // Ignore error when accessing restricted URLs like about:blank
-    if (error instanceof Error && error.message.includes('Cannot access contents of url "about:blank"')) {
+    // Browser pages, extension pages and about:blank cannot be scripted; they simply have no Statsig user.
+    if (error instanceof Error && error.message.includes('Cannot access contents of')) {
       return undefined
     }
     console.error('Failed to get user details from page', handleApiError(error))

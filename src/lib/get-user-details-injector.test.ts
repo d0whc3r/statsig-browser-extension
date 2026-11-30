@@ -150,6 +150,32 @@ describe('getUserDetailsFromPage', () => {
     expect(getUserDetailsFromPage()).toBeNull()
   })
 
+  it('returns only the stable ID when the instance exposes no user', () => {
+    win.__STATSIG__ = { instances: { 'client-1': { _stableID: 'anonymous_stable' } } }
+
+    expect(getUserDetailsFromPage()?.user).toStrictEqual({ stableID: 'anonymous_stable' })
+  })
+
+  it('reads the instance stable ID when the first instance context has none', () => {
+    win.statsig = { _stableID: 'own_stable', _user: { userID: 'u_6' } }
+    win.__STATSIG__ = { firstInstance: { getContext: () => ({}) } }
+
+    expect(getUserDetailsFromPage()?.user).toStrictEqual({ stableID: 'own_stable', userID: 'u_6' })
+  })
+
+  it('uses __STATSIG__.firstInstance when there is no instances map', () => {
+    win.__STATSIG__ = { firstInstance: { _user: { userID: 'u_only_first' } } }
+
+    expect(getUserDetailsFromPage()?.user).toStrictEqual({ userID: 'u_only_first' })
+  })
+
+  it('falls through an empty __STATSIG__ to __STATSIG_JS_SDK__', () => {
+    win.__STATSIG__ = { instances: {} }
+    win.__STATSIG_JS_SDK__ = { instance: { _user: { userID: 'u_js_fallback' } } }
+
+    expect(getUserDetailsFromPage()?.user).toStrictEqual({ userID: 'u_js_fallback' })
+  })
+
   it('returns null when an exception is thrown during detection', () => {
     win.statsig = {
       get getCurrentUser() {
@@ -268,5 +294,16 @@ describe('getUserDetailsFromPage key detection', () => {
     win.statsig = { _user: { userID: 'u_1' } }
 
     expect(getUserDetailsFromPage()?.keys).toBeUndefined()
+  })
+
+  it('skips a cached entry without string data and keeps reading the next ones', () => {
+    globalThis.localStorage.setItem('statsig.cached.evaluations.1', JSON.stringify({ data: 42 }))
+    globalThis.localStorage.setItem(
+      'statsig.cached.evaluations.2',
+      JSON.stringify({ data: JSON.stringify({ hashed_sdk_key_used: '777' }) }),
+    )
+    win.statsig = { _user: { userID: 'u_1' } }
+
+    expect(getUserDetailsFromPage()?.keys?.hashedSdkKeys).toStrictEqual(['777'])
   })
 })
