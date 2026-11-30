@@ -14,9 +14,9 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-${{ runner.os }}-${{ steps.version.outputs.playwright }}
+        key: playwright-${{ runner.os }}-${{ env.ImageOS }}-${{ steps.version.outputs.playwright }}
 
-    # No --with-deps on purpose: ubuntu-24.04 runners already ship google-chrome-stable,
+    # No --with-deps on purpose: ubuntu runners already ship google-chrome-stable,
     # which pulls in every shared library Chromium needs. --with-deps only adds an
     # apt-get update plus ~20MB of CJK/Thai fonts this extension never renders — ~25s a run.
     # ffmpeg is explicit because playwright.config.ts records video on failure.
