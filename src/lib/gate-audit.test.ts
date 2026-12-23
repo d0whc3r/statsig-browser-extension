@@ -214,7 +214,7 @@ describe('auditGates', () => {
   })
 
   it('flags gates with no owner and no team, and gates with no description or tags', () => {
-    const orphan = healthyGate({ owner: undefined as never, team: null })
+    const orphan = healthyGate({ owner: undefined, team: null })
     const bare = healthyGate({ description: '   ', tags: [] })
 
     expect(issuesOf([orphan])).toContain('orphan')
@@ -260,7 +260,7 @@ describe('auditGates', () => {
   })
 
   it('orders gates with the same number of issues by their most severe issue', () => {
-    const unowned = healthyGate({ id: 'gate-a', name: 'a_gate', owner: undefined as never, team: null })
+    const unowned = healthyGate({ id: 'gate-a', name: 'a_gate', owner: undefined, team: null })
     const unused = healthyGate({ checksPerHour: 0, id: 'gate-b', name: 'b_gate' })
 
     expect(auditGates([unowned, unused], 7).map((finding) => finding.gate.id)).toStrictEqual(['gate-b', 'gate-a'])
@@ -329,10 +329,10 @@ describe('auditGates edge cases', () => {
 
   it('audits gates that the API returns without holdouts, tags or description', () => {
     const gate = healthyGate({
-      description: undefined as never,
-      holdoutIDs: undefined as never,
+      description: undefined,
+      holdoutIDs: undefined,
       rules: [makeRule({ environments: [], passPercentage: 100 })],
-      tags: undefined as never,
+      tags: undefined,
     })
 
     expect(issuesOf([gate, healthyGate({ id: 'gate-2', rules: gate.rules })])).toStrictEqual([
@@ -391,7 +391,7 @@ describe('auditGates edge cases', () => {
       id: 'gate-b',
       lastModifiedTime: daysAgo(30),
       name: 'a_gate',
-      owner: undefined as never,
+      owner: undefined,
       team: null,
     })
 
