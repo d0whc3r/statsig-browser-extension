@@ -234,8 +234,8 @@ importers:
         specifier: 1.4.0
         version: 1.4.0
       wretch:
-        specifier: 3.0.9
-        version: 3.0.9
+        specifier: 3.1.2
+        version: 3.1.2
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -5332,8 +5332,8 @@ packages:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
 
-  wretch@3.0.9:
-    resolution: {integrity: sha512-RXJQp5aOBfHQaDCLRyFXQooWDBOHrQxVgCH/6OFaFPBKjeUiXMQ3NV1b8qqI7CR+v4meVBWYs242P8n+rWRjzA==}
+  wretch@3.1.2:
+    resolution: {integrity: sha512-JuQHuZNzFnXEy2jt9BMLSNDhTuv+X/jollfi3mESQm4I1vaqCbYZ6xWQRw+Z0WyeE1Nk+zMJNRByDyFg19XcCw==}
     engines: {node: '>=22'}
 
   ws@8.23.1:
@@ -9900,7 +9900,7 @@ snapshots:
       string-width: 7.2.0
       strip-ansi: 7.2.0
 
-  wretch@3.0.9: {}
+  wretch@3.1.2: {}
 
   ws@8.23.1: {}
 
