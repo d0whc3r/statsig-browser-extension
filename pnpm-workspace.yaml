@@ -20,4 +20,4 @@ overrides:
   # web-ext, wxt, and typescript-eslint still ask for vulnerable releases of these.
   'css-what@<8.1.0': 8.1.0
   'domutils@<4.1.0': 4.1.0
-  'minimatch@>=7.0.0 <11.0.8': 11.0.22
+  'minimatch@>=7.0.0 <11.0.8': 11.0.25
